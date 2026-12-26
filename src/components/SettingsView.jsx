@@ -99,9 +99,44 @@ export default function SettingsView({
     setChecking(true);
     setCheckError('');
     try {
-      const res = await fetch('/api/stockfish/check-update');
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not check for updates.');
+      let data = null;
+      if (status?.mode !== 'wasm') {
+        try {
+          const res = await fetch('/api/stockfish/check-update');
+          const ct = res.headers.get('content-type') || '';
+          if (ct.includes('application/json')) {
+            const parsed = await res.json();
+            if (!res.ok) throw new Error(parsed.error || 'Could not check for updates.');
+            data = parsed;
+          }
+        } catch {
+          // Fall back to querying GitHub directly below
+        }
+      }
+
+      if (!data) {
+        const localName = status?.engineName || 'Stockfish 19';
+        const localMatch = localName.match(/(\d+(?:\.\d+)?)/);
+        const localVersion = localMatch ? localMatch[1] : null;
+        const ghRes = await fetch('https://api.github.com/repos/official-stockfish/Stockfish/releases/latest', {
+          headers: { Accept: 'application/vnd.github+json' },
+        });
+        if (!ghRes.ok) throw new Error('Could not reach GitHub releases.');
+        const release = await ghRes.json();
+        const tag = release.tag_name || '';
+        const latestMatch = tag.match(/(\d+(?:\.\d+)?)/);
+        const latestVersion = latestMatch ? latestMatch[1] : tag;
+        data = {
+          localName,
+          localVersion,
+          latestTag: tag,
+          latestVersion,
+          releaseUrl: release.html_url,
+          publishedAt: release.published_at,
+          upToDate: localVersion && latestVersion ? Number(localVersion) >= Number(latestVersion) : false,
+        };
+      }
+
       setUpdateInfo(data);
     } catch (err) {
       setCheckError(err.message);
