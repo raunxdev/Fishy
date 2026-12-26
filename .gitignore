@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Large engine binary (upload to GitHub Releases instead — GitHub blocks files > 100 MB)
+bin/stockfish.exe
+bin/*.exe
+
+# OS / logs / archives
+.DS_Store
+Thumbs.db
+*.log
+*.rar
+*.zip

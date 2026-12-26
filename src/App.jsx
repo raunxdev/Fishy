@@ -1,0 +1,559 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Star, Settings } from 'lucide-react';
+
+function GamesIcon({ className = 'w-5 h-5' }) {
+  return (
+    <svg viewBox="0 0 24 24" className={`${className} shrink-0`} aria-hidden="true">
+      <rect x="2.5" y="2.5" width="19" height="19" rx="3.5" fill="#2c3329" stroke="var(--accent)" strokeWidth="1.6" />
+      <rect x="4.5" y="4.5" width="7.5" height="7.5" rx="1.2" fill="#ebecd0" />
+      <rect x="12" y="4.5" width="7.5" height="7.5" rx="1.2" fill="var(--accent)" />
+      <rect x="4.5" y="12" width="7.5" height="7.5" rx="1.2" fill="var(--accent)" />
+      <rect x="12" y="12" width="7.5" height="7.5" rx="1.2" fill="#ebecd0" />
+    </svg>
+  );
+}
+import GamesView from './components/GamesView.jsx';
+import ReviewView from './components/ReviewView.jsx';
+import SettingsView from './components/SettingsView.jsx';
+import { getBackgroundStyle, getAccentColor, PIECE_SETS } from './themes.js';
+import { getCachedReview, saveCachedReview } from './reviewCache.js';
+
+const DEFAULT_USERNAME = '';
+const DEFAULT_REVIEW_PREFS = {
+  showLegalMoves: true,
+  autoPromoteQueen: false,
+  soundEnabled: true,
+  showBestArrowDefault: true,
+  showLinesDefault: false,
+  multiPvCount: 3,
+  showOpeningName: true,
+  showCapturedPieces: true,
+};
+
+function readReviewPrefs() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('fishy_review_prefs') || '{}');
+    return { ...DEFAULT_REVIEW_PREFS, ...raw };
+  } catch {
+    return DEFAULT_REVIEW_PREFS;
+  }
+}
+
+function readGamesCache(user) {
+  if (!user) return null;
+  try {
+    const raw = localStorage.getItem(`fishy_games_cache_${user.toLowerCase()}`);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export default function App() {
+  const [username, setUsername] = useState(() => {
+    return localStorage.getItem('fishy_username') || DEFAULT_USERNAME;
+  });
+  const [status, setStatus] = useState(null);
+  const [player, setPlayer] = useState(() => readGamesCache(localStorage.getItem('fishy_username') || DEFAULT_USERNAME)?.player || null);
+  const [games, setGames] = useState(() => readGamesCache(localStorage.getItem('fishy_username') || DEFAULT_USERNAME)?.games || []);
+  const [loadingGames, setLoadingGames] = useState(false);
+  const [gamesError, setGamesError] = useState('');
+  const [depth, setDepth] = useState(() => {
+    const saved = Number(localStorage.getItem('fishy_depth'));
+    return Number.isFinite(saved) && saved >= 8 && saved <= 18 ? saved : 12;
+  });
+  const [pieceSet, setPieceSet] = useState(() => {
+    const saved = localStorage.getItem('fishy_piece_set');
+    return PIECE_SETS.some((s) => s.id === saved) ? saved : 'fishy';
+  });
+  const [boardTheme, setBoardTheme] = useState(() => {
+    return localStorage.getItem('fishy_board_theme') || 'green';
+  });
+  const [bgTheme, setBgTheme] = useState(() => {
+    const saved = localStorage.getItem('fishy_bg_theme');
+    return saved && saved !== 'pawns' ? saved : 'glass-king';
+  });
+  const [customBgUrl, setCustomBgUrl] = useState(() => {
+    return localStorage.getItem('fishy_custom_bg') || null;
+  });
+  const [glassOpacity, setGlassOpacity] = useState(() => {
+    const saved = Number(localStorage.getItem('fishy_glass_opacity'));
+    return Number.isFinite(saved) && saved >= 0 && saved <= 65 ? saved : 18;
+  });
+  const [accentColor, setAccentColor] = useState(() => {
+    return localStorage.getItem('fishy_accent') || 'green';
+  });
+  const [reviewPrefs, setReviewPrefs] = useState(readReviewPrefs);
+  const [reviewSummaries, setReviewSummaries] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('fishy_review_summaries') || '{}');
+    } catch {
+      return {};
+    }
+  });
+
+  // Active review state
+  const [activeGame, setActiveGame] = useState(null);
+  const [review, setReview] = useState(null);
+  const [progress, setProgress] = useState(null);
+  const [reviewError, setReviewError] = useState('');
+  const [view, setView] = useState('games'); // 'games' | 'review' | 'settings'
+
+  const handleDepthChange = (nextDepth) => {
+    setDepth(nextDepth);
+    localStorage.setItem('fishy_depth', String(nextDepth));
+  };
+
+  const handlePieceSetChange = (nextSet) => {
+    setPieceSet(nextSet);
+    localStorage.setItem('fishy_piece_set', nextSet);
+  };
+
+  const handleBoardThemeChange = (nextTheme) => {
+    setBoardTheme(nextTheme);
+    localStorage.setItem('fishy_board_theme', nextTheme);
+  };
+
+  const handleBgThemeChange = (nextBg) => {
+    setBgTheme(nextBg);
+    localStorage.setItem('fishy_bg_theme', nextBg);
+  };
+
+  const handleCustomBgUpload = (dataUrl) => {
+    setCustomBgUrl(dataUrl);
+    setBgTheme('custom');
+    localStorage.setItem('fishy_bg_theme', 'custom');
+    try {
+      localStorage.setItem('fishy_custom_bg', dataUrl);
+    } catch {
+      // ignore quota error on very large images
+    }
+  };
+
+  const handleGlassOpacityChange = (val) => {
+    setGlassOpacity(val);
+    localStorage.setItem('fishy_glass_opacity', String(val));
+  };
+
+  const handleAccentChange = (nextAccent) => {
+    setAccentColor(nextAccent);
+    localStorage.setItem('fishy_accent', nextAccent);
+  };
+
+  const handleUpdateReviewPrefs = (patch) => {
+    setReviewPrefs((prev) => {
+      const next = { ...prev, ...patch };
+      try {
+        localStorage.setItem('fishy_review_prefs', JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    const c = getAccentColor(accentColor);
+    document.documentElement.style.setProperty('--accent', c.main);
+    document.documentElement.style.setProperty('--accent-light', c.light);
+    document.documentElement.style.setProperty('--accent-dark', c.dark);
+    document.documentElement.style.setProperty('--accent-border', c.border);
+    document.documentElement.style.setProperty('--logo-filter', c.logoFilter || 'none');
+  }, [accentColor]);
+
+  useEffect(() => {
+    const base = glassOpacity / 100;
+    const main = base.toFixed(3);
+    const strong = (base * (16 / 18)).toFixed(3);
+    const sub = (base * (12 / 18)).toFixed(3);
+    document.documentElement.style.setProperty('--glass-bg', `rgba(0, 0, 0, ${main})`);
+    document.documentElement.style.setProperty('--glass-strong-bg', `rgba(0, 0, 0, ${strong})`);
+    document.documentElement.style.setProperty('--glass-sub-bg', `rgba(0, 0, 0, ${sub})`);
+  }, [glassOpacity]);
+
+  const backdropStyle = useMemo(
+    () => getBackgroundStyle(bgTheme, customBgUrl),
+    [bgTheme, customBgUrl]
+  );
+
+  useEffect(() => {
+    fetch('/api/status')
+      .then((r) => r.json())
+      .then(setStatus)
+      .catch(() => setStatus({ ok: false, engineAvailable: false }));
+  }, []);
+
+  const loadGames = async (user, { silent = false } = {}) => {
+    const trimmed = (user || '').trim();
+    if (!trimmed) return;
+    if (!silent) setLoadingGames(true);
+    setGamesError('');
+    localStorage.setItem('fishy_username', trimmed);
+    try {
+      const res = await fetch(`/api/chesscom/games/${encodeURIComponent(trimmed)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not load games.');
+      setPlayer(data.player);
+      setGames(data.games || []);
+      try {
+        localStorage.setItem(
+          `fishy_games_cache_${trimmed.toLowerCase()}`,
+          JSON.stringify({ player: data.player, games: data.games || [], fetchedAt: Date.now() })
+        );
+      } catch {
+        // ignore storage quota errors
+      }
+    } catch (err) {
+      if (!silent) setGamesError(err.message);
+    } finally {
+      if (!silent) setLoadingGames(false);
+    }
+  };
+
+  useEffect(() => {
+    const trimmed = username.trim();
+    if (!trimmed) return;
+    const cached = readGamesCache(trimmed);
+    // If cached, render immediately and refresh silently in the background!
+    loadGames(trimmed, { silent: Boolean(cached?.games?.length) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const startReview = async (gameObj) => {
+    setActiveGame(gameObj);
+    setView('review');
+    setReview(null);
+    setProgress(null);
+    setReviewError('');
+
+    // Check persistent IndexedDB cache first for instant load across restarts
+    const cached = await getCachedReview(gameObj, depth);
+    if (cached) {
+      setReview(cached);
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/review', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pgn: gameObj.pgn, depth }),
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Review request failed.');
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
+
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const evt = JSON.parse(line);
+          if (evt.type === 'start') {
+            setProgress({ current: 0, total: evt.total, evalLabel: '0.0' });
+          } else if (evt.type === 'progress') {
+            setProgress({
+              current: evt.current,
+              total: evt.total,
+              evalLabel: evt.evalLabel,
+            });
+          } else if (evt.type === 'complete') {
+            setReview(evt.review);
+            setProgress(null);
+            saveCachedReview(gameObj, depth, evt.review);
+            if (gameObj?.id && evt.review?.accuracy) {
+              setReviewSummaries((prev) => {
+                const next = {
+                  ...prev,
+                  [gameObj.id]: {
+                    w: evt.review.accuracy.w,
+                    b: evt.review.accuracy.b,
+                    phaseStats: evt.review.phaseStats || null,
+                  },
+                };
+                try {
+                  localStorage.setItem('fishy_review_summaries', JSON.stringify(next));
+                } catch {
+                  // ignore storage errors
+                }
+                return next;
+              });
+            }
+          } else if (evt.type === 'error') {
+            setReviewError(evt.error || 'Analysis failed.');
+          }
+        }
+      }
+    } catch (err) {
+      setReviewError(err.message || 'Could not analyze game.');
+    }
+  };
+
+  const handleReviewPgn = (pgn) => {
+    startReview({
+      id: `pgn-${Date.now()}`,
+      pgn,
+      playerColor: 'w',
+      opening: 'Pasted PGN',
+    });
+  };
+
+  const isElectron = useMemo(
+    () => typeof navigator !== 'undefined' && navigator.userAgent.includes('Electron'),
+    []
+  );
+
+  return (
+    <div className="min-h-screen text-[#f0efe9] flex flex-col md:flex-row" style={backdropStyle}>
+      {/* Seamless 32px transparent draggable title bar strip above main content (keeps sidebar logo clickable) */}
+      {isElectron && (
+        <div
+          className="fixed top-0 left-[170px] right-[140px] h-[32px] z-40"
+          style={{ WebkitAppRegion: 'drag' }}
+          aria-hidden="true"
+        />
+      )}
+      {/* Mobile / Narrow-Screen Top Navigation Bar */}
+      <header className="md:hidden sticky top-0 z-30 h-13 px-3 bg-[#1b222c]/95 backdrop-blur-md border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setView('games')}
+            className="flex items-center cursor-pointer shrink-0"
+            aria-label="Fishy"
+          >
+            <img
+              src="/logo-lockup.png"
+              alt="Fishy"
+              draggable={false}
+              className="h-[28px] w-auto object-contain transition-[filter] duration-200"
+              style={{ filter: 'var(--logo-filter)' }}
+            />
+          </button>
+
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setView('games')}
+            className={`px-2.5 py-1.5 rounded-[5px] text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+              view === 'games' ? 'bg-white/12 text-white' : 'text-[#b8b5ad]'
+            }`}
+          >
+            <GamesIcon className="w-4 h-4" />
+            Games
+          </button>
+          <button
+            type="button"
+            onClick={() => activeGame && setView('review')}
+            disabled={!activeGame}
+            className={`px-2.5 py-1.5 rounded-[5px] text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-35 ${
+              view === 'review' ? 'bg-white/12 text-white' : 'text-[#b8b5ad]'
+            }`}
+          >
+            <Star className="w-3.5 h-3.5 text-[#f7c631] fill-[#f7c631]" />
+            Review
+          </button>
+          <button
+            type="button"
+            onClick={() => setView('settings')}
+            className={`p-1.5 rounded-[5px] cursor-pointer ${
+              view === 'settings' ? 'bg-white/12 text-white' : 'text-[#b8b5ad]'
+            }`}
+            aria-label="Settings"
+          >
+            <Settings className="w-4 h-4" />
+          </button>
+        </div>
+      </header>
+
+      {/* Slim Chess.com-style Left Sidebar (fixed so pfp never shifts while scrolling) */}
+      <nav className="hidden md:flex fixed top-0 left-0 z-30 w-[170px] shrink-0 glass-panel-strong border-r flex-col justify-between h-screen select-none">
+        <div>
+          {/* Logo: custom Fishy 3D lockup */}
+          <button
+            type="button"
+            onClick={() => setView('games')}
+            className="w-full px-3 py-3.5 flex items-center justify-center cursor-pointer"
+            aria-label="Fishy"
+          >
+            <img
+              src="/logo-lockup.png"
+              alt="Fishy"
+              draggable={false}
+              className="h-[42px] w-auto object-contain -translate-x-[2px] transition-[filter] duration-200"
+              style={{ filter: 'var(--logo-filter)' }}
+            />
+          </button>
+
+          {/* Nav items with crisp green left accent bar on active item */}
+          <div className="mt-1 space-y-0.5 px-2">
+            <button
+              type="button"
+              onClick={() => setView('games')}
+              className={`relative w-full px-3 py-2.5 rounded-[6px] text-[15px] font-bold flex items-center gap-3 transition-all cursor-pointer ${
+                view === 'games'
+                  ? 'bg-white/[0.11] text-white shadow-inner'
+                  : 'text-[#e8e8e6] hover:bg-white/[0.06] hover:text-white'
+              }`}
+            >
+              {view === 'games' && (
+                <span
+                  className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                />
+              )}
+              <GamesIcon className="w-5 h-5" />
+              Games
+            </button>
+
+            <button
+              type="button"
+              onClick={() => activeGame && setView('review')}
+              disabled={!activeGame}
+              className={`relative w-full px-3 py-2.5 rounded-[6px] text-[15px] font-bold flex items-center gap-3 transition-all cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
+                view === 'review'
+                  ? 'bg-white/[0.11] text-white shadow-inner'
+                  : 'text-[#e8e8e6] hover:bg-white/[0.06] hover:text-white'
+              }`}
+            >
+              {view === 'review' && (
+                <span
+                  className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                />
+              )}
+              <Star className="w-5 h-5 text-[#f7c631] fill-[#f7c631] shrink-0" />
+              Review
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setView('settings')}
+              className={`relative w-full px-3 py-2.5 rounded-[6px] text-[15px] font-bold flex items-center gap-3 transition-all cursor-pointer ${
+                view === 'settings'
+                  ? 'bg-white/[0.11] text-white shadow-inner'
+                  : 'text-[#e8e8e6] hover:bg-white/[0.06] hover:text-white'
+              }`}
+            >
+              {view === 'settings' && (
+                <span
+                  className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                />
+              )}
+              <Settings className="w-5 h-5 text-[#a7a6a2] shrink-0" />
+              Settings
+            </button>
+          </div>
+        </div>
+
+        {/* Bottom Player — aligned flush to bottom */}
+        {username ? (
+          <div className="px-3 pb-3 pt-2">
+            <div className="flex items-center gap-2.5 px-1">
+              {player?.avatar ? (
+                <img
+                  src={player.avatar}
+                  alt={player.username}
+                  className="w-6 h-6 rounded-[3px] object-cover bg-[#363430]"
+                />
+              ) : (
+                <div className="w-6 h-6 rounded-[3px] bg-[#1a1916] text-white font-bold text-[11px] flex items-center justify-center border border-white/15">
+                  {username.slice(0, 1).toUpperCase()}
+                </div>
+              )}
+              <span className="text-[13px] font-bold text-[#e6e4de] truncate">
+                {player?.username || username}
+              </span>
+            </div>
+          </div>
+        ) : (
+          <div className="px-3 pb-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setView('games')}
+              className="w-full px-1 text-left text-[12px] font-semibold text-[#9e9b93] hover:text-white transition-colors cursor-pointer"
+            >
+              Connect profile
+            </button>
+          </div>
+        )}
+      </nav>
+
+      {/* Main Content */}
+      <main className={`flex-1 min-w-0 bg-transparent md:ml-[170px] ${isElectron ? 'pt-[32px]' : ''}`}>
+        {view === 'review' && activeGame ? (
+          <ReviewView
+            game={activeGame}
+            review={review}
+            progress={progress}
+            error={reviewError}
+            pieceSet={pieceSet}
+            boardTheme={boardTheme}
+            depth={depth}
+            reviewPrefs={reviewPrefs}
+            onUpdateReviewPrefs={handleUpdateReviewPrefs}
+            onBack={() => setView('games')}
+          />
+        ) : view === 'settings' ? (
+          <SettingsView
+            depth={depth}
+            onDepthChange={handleDepthChange}
+            pieceSet={pieceSet}
+            onPieceSetChange={handlePieceSetChange}
+            boardTheme={boardTheme}
+            onBoardThemeChange={handleBoardThemeChange}
+            bgTheme={bgTheme}
+            onBgThemeChange={handleBgThemeChange}
+            customBgUrl={customBgUrl}
+            onCustomBgUpload={handleCustomBgUpload}
+            glassOpacity={glassOpacity}
+            onGlassOpacityChange={handleGlassOpacityChange}
+            accentColor={accentColor}
+            onAccentChange={handleAccentChange}
+            reviewPrefs={reviewPrefs}
+            onUpdateReviewPrefs={handleUpdateReviewPrefs}
+            status={status}
+            username={username}
+            onUsernameChange={setUsername}
+            onLoadGames={loadGames}
+            loadingGames={loadingGames}
+            gamesError={gamesError}
+            player={player}
+          />
+        ) : (
+          <GamesView
+            username={username}
+            player={player}
+            games={games}
+            loading={loadingGames}
+            error={gamesError}
+            pieceSet={pieceSet}
+            boardTheme={boardTheme}
+            bgTheme={bgTheme}
+            reviewSummaries={reviewSummaries}
+            onOpenSettings={() => setView('settings')}
+            onRefresh={() => loadGames(username)}
+            onConnectUser={(u) => {
+              const trimmed = u.trim();
+              if (!trimmed) return;
+              setUsername(trimmed);
+              loadGames(trimmed);
+            }}
+            onReviewGame={startReview}
+            onReviewPgn={handleReviewPgn}
+          />
+        )}
+      </main>
+    </div>
+  );
+}
