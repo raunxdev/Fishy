@@ -13,9 +13,9 @@
 }
 
 :root {
-  --glass-bg: rgba(0, 0, 0, 0.18);
-  --glass-strong-bg: rgba(0, 0, 0, 0.16);
-  --glass-sub-bg: rgba(0, 0, 0, 0.12);
+  --glass-bg: rgba(0, 0, 0, 0.25);
+  --glass-strong-bg: rgba(0, 0, 0, 0.222);
+  --glass-sub-bg: rgba(0, 0, 0, 0.167);
   --accent: #81b64c;
   --accent-light: #9ad064;
   --accent-dark: #6da33b;

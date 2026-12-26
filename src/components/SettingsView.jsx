@@ -52,7 +52,7 @@ export default function SettingsView({
   onBgThemeChange,
   customBgUrl,
   onCustomBgUpload,
-  glassOpacity = 18,
+  glassOpacity = 25,
   onGlassOpacityChange,
   accentColor = 'green',
   onAccentChange,

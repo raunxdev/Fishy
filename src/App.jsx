@@ -78,8 +78,10 @@ export default function App() {
     return localStorage.getItem('fishy_custom_bg') || null;
   });
   const [glassOpacity, setGlassOpacity] = useState(() => {
-    const saved = Number(localStorage.getItem('fishy_glass_opacity'));
-    return Number.isFinite(saved) && saved >= 0 && saved <= 65 ? saved : 18;
+    const raw = localStorage.getItem('fishy_glass_opacity');
+    if (raw === null) return 25;
+    const saved = Number(raw);
+    return Number.isFinite(saved) && saved >= 0 && saved <= 65 ? saved : 25;
   });
   const [accentColor, setAccentColor] = useState(() => {
     return localStorage.getItem('fishy_accent') || 'green';
