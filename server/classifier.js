@@ -38,6 +38,9 @@ export function accuracyFromLoss(winLoss) {
 
 export function formatEval(cp, mate) {
   if (mate !== null && mate !== undefined) {
+    if (mate === 0) {
+      return (cp ?? 0) >= 0 ? '1-0' : '0-1';
+    }
     return mate > 0 ? `M${mate}` : `-M${Math.abs(mate)}`;
   }
   if (cp === null || cp === undefined) return '0.0';
@@ -246,10 +249,10 @@ export function classifyMove({
     };
   }
 
-  // Brilliant: top or near-top move, offers material / sacrifice, keeps good eval, not already crushing by +10
+  // Brilliant: top or near-top move, genuine material sacrifice, keeps good eval, not already crushing
   const movingEvalBefore = evalBefore * sign;
   const movingEvalAfter = evalAfter * sign;
-  const isSacrifice = chessAfter.isCheck() || matDelta <= -1;
+  const isSacrifice = matDelta <= -1;
   const looksBrilliant =
     (isTopMove || winLoss < 1.5) &&
     isSacrifice &&

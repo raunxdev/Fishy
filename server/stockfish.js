@@ -143,11 +143,17 @@ export class StockfishEngine {
     this.send(`position fen ${fen}`);
 
     let bestMove = null;
+    let timedOut = false;
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
+        timedOut = true;
         this.listeners = this.listeners.filter((l) => l !== onLine);
         this.send('stop');
-        resolve();
+        if (pvs.size === 0) {
+          reject(new Error(`Stockfish timed out analyzing position at depth ${depth}.`));
+        } else {
+          resolve();
+        }
       }, 20000);
 
       const onLine = (line) => {
@@ -193,6 +199,13 @@ export class StockfishEngine {
     });
 
     const lines = [...pvs.values()].sort((a, b) => a.multipv - b.multipv);
+    if (!lines.length && !bestMove) {
+      throw new Error(
+        timedOut
+          ? `Stockfish timed out analyzing position at depth ${depth}.`
+          : 'Stockfish returned no evaluation for this position.'
+      );
+    }
     const primary = lines[0] || { cp: 0, mate: null, bestMove, pv: bestMove ? [bestMove] : [], depth };
 
     return {

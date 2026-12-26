@@ -10,6 +10,27 @@ test('formatEval formats centipawns and mates cleanly', () => {
   assert.equal(formatEval(-230, null), '-2.3');
   assert.equal(formatEval(10000, 3), 'M3');
   assert.equal(formatEval(-10000, -2), '-M2');
+  assert.equal(formatEval(10000, 0), '1-0');
+  assert.equal(formatEval(-10000, -0), '0-1');
+});
+
+test('non-sacrifice check is not classified as brilliant', () => {
+  const before = new Chess('4k3/8/8/8/8/8/4Q3/4K3 w - - 0 1');
+  const after = new Chess('4k3/8/8/8/8/8/4Q3/4K3 w - - 0 1');
+  after.move('Qe6+');
+  assert.equal(after.isCheck(), true);
+  const res = classifyMove({
+    moveIndex: 20,
+    moveHistorySan: [],
+    color: 'w',
+    uci: 'e2e6',
+    san: 'Qe6+',
+    before: { cp: 400, mate: null, bestMove: 'e2e6', pv: ['e2e6'], lines: [{ cp: 400 }, { cp: 100 }] },
+    after: { cp: 400, mate: null, bestMove: 'e8d8', pv: [], lines: [] },
+    chessBefore: before,
+    chessAfter: after,
+  });
+  assert.notEqual(res.classification, 'brilliant');
 });
 
 test('cpToWinPct is symmetric around 50%', () => {

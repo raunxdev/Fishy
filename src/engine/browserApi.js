@@ -135,11 +135,15 @@ class BrowserStockfishWorker {
     this.send(`position fen ${fen}`);
 
     let bestMove = null;
-    await new Promise((resolve) => {
+    await new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.listeners = this.listeners.filter((l) => l !== onLine);
         this.send('stop');
-        resolve();
+        if (pvs.size === 0) {
+          reject(new Error(`Stockfish WASM timed out at depth ${depth}.`));
+        } else {
+          resolve();
+        }
       }, 20000);
 
       const onLine = (line) => {
