@@ -75,7 +75,7 @@
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com/raunakbhaiya/Fishy.git
+   git clone https://github.com/raunxdev/Fishy.git
    cd Fishy
    ```
 
