@@ -1,0 +1,105 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Chess } from 'chess.js';
+import { classifyMove, cpToWinPct, formatEval } from '../server/classifier.js';
+import { findOpeningName } from '../src/openings.js';
+
+test('formatEval formats centipawns and mates cleanly', () => {
+  assert.equal(formatEval(0, null), '0.0');
+  assert.equal(formatEval(150, null), '+1.5');
+  assert.equal(formatEval(-230, null), '-2.3');
+  assert.equal(formatEval(10000, 3), 'M3');
+  assert.equal(formatEval(-10000, -2), '-M2');
+});
+
+test('cpToWinPct is symmetric around 50%', () => {
+  assert.equal(cpToWinPct(0), 50);
+  const pos = cpToWinPct(300);
+  const neg = cpToWinPct(-300);
+  assert.ok(Math.abs(pos + neg - 100) < 0.001);
+  assert.ok(pos > 70 && pos < 95);
+});
+
+test('classifyMove detects forced move when only 1 legal move exists', () => {
+  // Black K h8, pinned R g7, White B f6, White R h1 covers h-file -> only Kg8 is legal!
+  const bCheckFen = '7k/6r1/5B2/8/8/8/8/4K2R b - - 0 1';
+  const chessBefore = new Chess(bCheckFen);
+  const moves = chessBefore.moves({ verbose: true });
+  assert.equal(moves.length, 1, `Expected 1 legal move, got ${moves.map((m) => m.san).join(', ')}`);
+  const vm = moves[0];
+  const chessAfter = new Chess(bCheckFen);
+  chessAfter.move(vm);
+
+  const res = classifyMove({
+    moveIndex: 20,
+    moveHistorySan: [],
+    color: vm.color,
+    uci: `${vm.from}${vm.to}`,
+    san: vm.san,
+    before: { cp: -900, mate: null, bestMove: `${vm.from}${vm.to}`, pv: [], lines: [] },
+    after: { cp: -900, mate: null, bestMove: null, pv: [], lines: [] },
+    chessBefore,
+    chessAfter,
+  });
+  assert.equal(res.classification, 'forced');
+  assert.equal(res.accuracy, 100);
+});
+
+test('classifyMove detects book move and blunder accurately', () => {
+  const start = new Chess();
+  const afterE4 = new Chess();
+  afterE4.move('e4');
+  const book = classifyMove({
+    moveIndex: 0,
+    moveHistorySan: ['e4'],
+    color: 'w',
+    uci: 'e2e4',
+    san: 'e4',
+    before: { cp: 30, mate: null, bestMove: 'e2e4', pv: ['e2e4'], lines: [] },
+    after: { cp: 30, mate: null, bestMove: 'e7e5', pv: [], lines: [] },
+    chessBefore: start,
+    chessAfter: afterE4,
+  });
+  assert.equal(book.classification, 'book');
+
+  const blunder = classifyMove({
+    moveIndex: 24,
+    moveHistorySan: [],
+    color: 'w',
+    uci: 'e2e4',
+    san: 'e4',
+    before: { cp: 200, mate: null, bestMove: 'd2d4', pv: ['d2d4'], lines: [] },
+    after: { cp: -500, mate: null, bestMove: 'd7d5', pv: [], lines: [] },
+    chessBefore: start,
+    chessAfter: afterE4,
+  });
+  assert.equal(blunder.classification, 'blunder');
+});
+
+test('classifyMove detects missed mate cleanly for Black', () => {
+  const before = new Chess('6k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1');
+  const after = new Chess('6k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1');
+  after.move('h6');
+  const res = classifyMove({
+    moveIndex: 30,
+    moveHistorySan: [],
+    color: 'b',
+    uci: 'h7h6',
+    san: 'h6',
+    before: { cp: -9970, mate: -3, bestMove: 'g7g6', pv: [], lines: [] },
+    after: { cp: -100, mate: null, bestMove: 'h2h3', pv: [], lines: [] },
+    chessBefore: before,
+    chessAfter: after,
+  });
+  assert.equal(res.classification, 'miss');
+});
+
+test('findOpeningName resolves deepest ECO opening match', () => {
+  assert.equal(findOpeningName(['e4']), "King's Pawn Opening");
+  assert.equal(findOpeningName(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4']), 'Italian Game');
+  assert.equal(
+    findOpeningName(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'c3']),
+    'Italian Game: Giuoco Piano Main Line'
+  );
+  assert.equal(findOpeningName([]), null);
+});

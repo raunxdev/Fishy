@@ -107,6 +107,15 @@
 
 ---
 
+## Privacy
+
+Fishy is **local-first** — there is no backend database, no analytics, and no account system:
+
+- **What gets fetched:** Only when you enter a Chess.com username, Fishy requests your public profile, stats, and game archive from `https://api.chess.com/pub/player/...`. Clicking **Check for Updates** in Settings queries GitHub’s public Stockfish releases API.
+- **What stays on your PC:** All Stockfish 19 analysis runs locally on your machine. Your preferences, favorites, review summaries (`localStorage`), and full cached game reviews (`IndexedDB`) never leave your browser.
+
+---
+
 ## Credits & Licensing
 
 - **License:** MIT (see [LICENSE](LICENSE)) — the Fishy source code is open source.

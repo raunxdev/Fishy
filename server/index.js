@@ -341,8 +341,8 @@ app.post('/api/review', async (req, res) => {
       // Build detailed move-by-move review
       const moves = [];
       const counts = {
-        w: { brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, book: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 },
-        b: { brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, book: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 },
+        w: { brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, forced: 0, book: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 },
+        b: { brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, forced: 0, book: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 },
       };
       const accList = { w: [], b: [] };
 

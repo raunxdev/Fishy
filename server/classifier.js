@@ -217,6 +217,20 @@ export function classifyMove({
     };
   }
 
+  // Forced move: only one legal move existed — distinguish from genuinely strong decisions
+  const legalCount = chessBefore.moves().length;
+  if (legalCount === 1) {
+    return {
+      classification: 'forced',
+      winLoss: 0,
+      accuracy: 100,
+      comment: `Forced move — ${playedPlain} was your only legal option.`,
+      bestMove: before.bestMove,
+      bestSan,
+      pvSan,
+    };
+  }
+
   // Missed mate check
   const hadMate = mateBefore !== null && mateBefore * sign > 0;
   const keptMate = mateAfter !== null && mateAfter * sign > 0;

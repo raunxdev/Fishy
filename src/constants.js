@@ -44,6 +44,15 @@ export const CLASSIFICATIONS = {
     border: 'rgba(149, 183, 118, 0.3)',
     text: '#b3cb9d',
   },
+  forced: {
+    key: 'forced',
+    label: 'Forced',
+    symbol: '→',
+    color: '#8ca87d',
+    bg: 'rgba(140, 168, 125, 0.14)',
+    border: 'rgba(140, 168, 125, 0.38)',
+    text: '#a9c19c',
+  },
   book: {
     key: 'book',
     label: 'Book',
