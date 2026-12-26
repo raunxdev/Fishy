@@ -17,6 +17,7 @@ import ReviewView from './components/ReviewView.jsx';
 import SettingsView from './components/SettingsView.jsx';
 import { getBackgroundStyle, getAccentColor, PIECE_SETS } from './themes.js';
 import { getCachedReview, saveCachedReview } from './reviewCache.js';
+import { fetchChessComGamesBrowser, reviewGameBrowser } from './engine/browserApi.js';
 
 const DEFAULT_USERNAME = '';
 const DEFAULT_REVIEW_PREFS = {
@@ -178,9 +179,21 @@ export default function App() {
 
   useEffect(() => {
     fetch('/api/status')
-      .then((r) => r.json())
-      .then(setStatus)
-      .catch(() => setStatus({ ok: false, engineAvailable: false }));
+      .then(async (r) => {
+        const ct = r.headers.get('content-type') || '';
+        if (!r.ok || !ct.includes('application/json')) throw new Error('no-backend');
+        const data = await r.json();
+        setStatus({ ...data, mode: 'local' });
+      })
+      .catch(() => {
+        // Static hosting (Vercel / Netlify) — run Stockfish 19 Lite WASM directly in the browser!
+        setStatus({
+          ok: true,
+          engineAvailable: true,
+          mode: 'wasm',
+          engineName: 'Stockfish 19 (Browser WASM)',
+        });
+      });
   }, []);
 
   const loadGames = async (user, { silent = false } = {}) => {
@@ -190,9 +203,24 @@ export default function App() {
     setGamesError('');
     localStorage.setItem('fishy_username', trimmed);
     try {
-      const res = await fetch(`/api/chesscom/games/${encodeURIComponent(trimmed)}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not load games.');
+      let data;
+      if (status?.mode === 'wasm') {
+        data = await fetchChessComGamesBrowser(trimmed);
+      } else {
+        try {
+          const res = await fetch(`/api/chesscom/games/${encodeURIComponent(trimmed)}`);
+          const ct = res.headers.get('content-type') || '';
+          if (!ct.includes('application/json')) throw new Error('no-backend');
+          data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Could not load games.');
+        } catch (localErr) {
+          if (localErr?.message === 'no-backend' || localErr?.name === 'TypeError') {
+            data = await fetchChessComGamesBrowser(trimmed);
+          } else {
+            throw localErr;
+          }
+        }
+      }
       setPlayer(data.player);
       setGames(data.games || []);
       try {
@@ -234,6 +262,38 @@ export default function App() {
     }
 
     try {
+      if (status?.mode === 'wasm') {
+        const result = await reviewGameBrowser(gameObj.pgn, depth, (evt) => {
+          if (evt.type === 'start') {
+            setProgress({ current: 0, total: evt.total, evalLabel: '0.0' });
+          } else if (evt.type === 'progress') {
+            setProgress({ current: evt.current, total: evt.total, evalLabel: evt.evalLabel });
+          }
+        });
+        setReview(result);
+        setProgress(null);
+        saveCachedReview(gameObj, depth, result);
+        if (gameObj?.id && result?.accuracy) {
+          setReviewSummaries((prev) => {
+            const next = {
+              ...prev,
+              [gameObj.id]: {
+                w: result.accuracy.w,
+                b: result.accuracy.b,
+                phaseStats: result.phaseStats || null,
+              },
+            };
+            try {
+              localStorage.setItem('fishy_review_summaries', JSON.stringify(next));
+            } catch {
+              // ignore storage errors
+            }
+            return next;
+          });
+        }
+        return;
+      }
+
       const res = await fetch('/api/review', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -520,6 +580,7 @@ export default function App() {
             pieceSet={pieceSet}
             boardTheme={boardTheme}
             depth={depth}
+            engineMode={status?.mode || 'local'}
             reviewPrefs={reviewPrefs}
             onUpdateReviewPrefs={handleUpdateReviewPrefs}
             onBack={() => setView('games')}

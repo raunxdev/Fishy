@@ -40,6 +40,7 @@ import { CLASSIFICATIONS, CLASSIFICATION_ORDER } from '../constants.js';
 import { getBoardTheme, getPieceExt } from '../themes.js';
 import { getMoveSoundType, playMoveSound, preloadSounds } from '../sounds.js';
 import { findOpeningName } from '../openings.js';
+import { analyzeMoveBrowser, analyzeLinesBrowser } from '../engine/browserApi.js';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const PIECE_CODES = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'];
@@ -172,6 +173,7 @@ export default function ReviewView({
   pieceSet = 'staunty',
   boardTheme = 'green',
   depth = 12,
+  engineMode = 'local',
   reviewPrefs = {},
   onUpdateReviewPrefs,
   onBack,
@@ -516,12 +518,15 @@ export default function ReviewView({
           setExploreHistory((prev) => [...prev, newEntry]);
           setExploreLoading(true);
           const reqId = ++exploreReqIdRef.current;
-          fetch('/api/analyze-move', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ fenBefore, uci, depth: Math.min(12, depth) }),
-          })
-            .then((r) => (r.ok ? r.json() : null))
+          const analyzePromise =
+            engineMode === 'wasm'
+              ? analyzeMoveBrowser(fenBefore, uci, Math.min(12, depth))
+              : fetch('/api/analyze-move', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ fenBefore, uci, depth: Math.min(12, depth) }),
+                }).then((r) => (r.ok ? r.json() : null));
+          analyzePromise
             .then((data) => {
               if (exploreReqIdRef.current !== reqId) return;
               setExploreLoading(false);
@@ -547,7 +552,7 @@ export default function ReviewView({
 
       return false;
     },
-    [retryState, activeMove, mode, showLineState, exploreFen, currentFen, soundOn, depth]
+    [retryState, activeMove, mode, showLineState, exploreFen, currentFen, soundOn, depth, engineMode]
   );
 
   const handlePieceDrop = useCallback(
@@ -603,12 +608,15 @@ export default function ReviewView({
     const reqId = ++linesReqIdRef.current;
     setEngineLinesLoading(true);
     const timer = setTimeout(() => {
-      fetch('/api/analyze-lines', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fen: displayFen, depth: Math.min(14, depth), multipv: multiPvCount }),
-      })
-        .then((r) => (r.ok ? r.json() : null))
+      const linesPromise =
+        engineMode === 'wasm'
+          ? analyzeLinesBrowser(displayFen, Math.min(12, depth), multiPvCount)
+          : fetch('/api/analyze-lines', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ fen: displayFen, depth: Math.min(14, depth), multipv: multiPvCount }),
+            }).then((r) => (r.ok ? r.json() : null));
+      linesPromise
         .then((data) => {
           if (linesReqIdRef.current !== reqId) return;
           setEngineLinesLoading(false);
@@ -620,7 +628,7 @@ export default function ReviewView({
         });
     }, 120);
     return () => clearTimeout(timer);
-  }, [showEngineLines, review, mode, showLineState, displayFen, depth, multiPvCount]);
+  }, [showEngineLines, review, mode, showLineState, displayFen, depth, multiPvCount, engineMode]);
 
   const getSquareFromPointer = useCallback(
     (e) => {
@@ -1290,7 +1298,7 @@ export default function ReviewView({
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
                     <span className="inline-flex items-center gap-2 text-[#d6d3cb]">
-                      Local Stockfish 19
+                      {engineMode === 'wasm' ? 'Stockfish 19 (WASM)' : 'Local Stockfish 19'}
                       <span className="px-1.5 py-[1px] rounded-[4px] bg-white/10 text-[10px] font-extrabold text-[#e6e4de] tabular-nums">
                         Depth {depth}
                       </span>

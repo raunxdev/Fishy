@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/((?!assets/|pieces/|badges-fishy/|backgrounds/|sounds/|stockfish/|logo|coach).*)", "destination": "/index.html" }
+  ]
+}
