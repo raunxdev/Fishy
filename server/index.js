@@ -38,10 +38,12 @@ async function evalFenCached(fen, depth) {
   } else {
     ev = await engine.analyzeFen(fen, depth);
   }
-  fenEvalCache.set(key, ev);
-  if (fenEvalCache.size > 300) {
-    const firstKey = fenEvalCache.keys().next().value;
-    fenEvalCache.delete(firstKey);
+  if (!ev.incomplete) {
+    fenEvalCache.set(key, ev);
+    if (fenEvalCache.size > 300) {
+      const firstKey = fenEvalCache.keys().next().value;
+      fenEvalCache.delete(firstKey);
+    }
   }
   return ev;
 }

@@ -214,6 +214,9 @@ export class StockfishEngine {
       bestMove: bestMove || primary.bestMove,
       pv: primary.pv,
       lines,
+      depth: primary.depth ?? depth,
+      timedOut,
+      incomplete: timedOut,
     };
   }
 

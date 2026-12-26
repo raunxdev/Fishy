@@ -135,8 +135,10 @@ class BrowserStockfishWorker {
     this.send(`position fen ${fen}`);
 
     let bestMove = null;
+    let timedOut = false;
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
+        timedOut = true;
         this.listeners = this.listeners.filter((l) => l !== onLine);
         this.send('stop');
         if (pvs.size === 0) {
@@ -197,6 +199,9 @@ class BrowserStockfishWorker {
       bestMove: bestMove || primary.bestMove,
       pv: primary.pv,
       lines,
+      depth: primary.depth ?? depth,
+      timedOut,
+      incomplete: timedOut,
     };
   }
 
@@ -204,9 +209,11 @@ class BrowserStockfishWorker {
     const key = `${depth}:${fen}`;
     if (this.fenEvalCache.has(key)) return this.fenEvalCache.get(key);
     const ev = await this.analyzeFen(fen, depth, 2);
-    this.fenEvalCache.set(key, ev);
-    if (this.fenEvalCache.size > 300) {
-      this.fenEvalCache.delete(this.fenEvalCache.keys().next().value);
+    if (!ev.incomplete) {
+      this.fenEvalCache.set(key, ev);
+      if (this.fenEvalCache.size > 300) {
+        this.fenEvalCache.delete(this.fenEvalCache.keys().next().value);
+      }
     }
     return ev;
   }
