@@ -370,27 +370,14 @@ export default function App() {
     });
   };
 
-  const isElectron = useMemo(
-    () => typeof navigator !== 'undefined' && navigator.userAgent.includes('Electron'),
-    []
-  );
-
   return (
     <div className="min-h-screen text-[#f0efe9] flex flex-col md:flex-row" style={backdropStyle}>
-      {/* Seamless 32px transparent draggable title bar strip above main content (keeps sidebar logo clickable) */}
-      {isElectron && (
-        <div
-          className="fixed top-0 left-[170px] right-[140px] h-[32px] z-40"
-          style={{ WebkitAppRegion: 'drag' }}
-          aria-hidden="true"
-        />
-      )}
       {/* Mobile / Narrow-Screen Top Navigation Bar */}
-      <header className="md:hidden sticky top-0 z-30 h-13 px-3 bg-[#1b222c]/95 backdrop-blur-md border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
+      <header className="md:hidden sticky top-0 z-30 min-h-[52px] pt-[env(safe-area-inset-top)] px-3 bg-[#1b222c]/95 backdrop-blur-md border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setView('games')}
-            className="flex items-center cursor-pointer shrink-0"
+            className="flex items-center min-h-[44px] cursor-pointer shrink-0"
             aria-label="Fishy"
           >
             <img
@@ -406,7 +393,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setView('games')}
-            className={`px-2.5 py-1.5 rounded-[5px] text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+            className={`min-h-[40px] px-2.5 py-1.5 rounded-[6px] text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
               view === 'games' ? 'bg-white/12 text-white' : 'text-[#b8b5ad]'
             }`}
           >
@@ -417,7 +404,7 @@ export default function App() {
             type="button"
             onClick={() => activeGame && setView('review')}
             disabled={!activeGame}
-            className={`px-2.5 py-1.5 rounded-[5px] text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-35 ${
+            className={`min-h-[40px] px-2.5 py-1.5 rounded-[6px] text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-35 ${
               view === 'review' ? 'bg-white/12 text-white' : 'text-[#b8b5ad]'
             }`}
           >
@@ -427,7 +414,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setView('settings')}
-            className={`p-1.5 rounded-[5px] cursor-pointer ${
+            className={`min-w-[40px] min-h-[40px] flex items-center justify-center rounded-[6px] cursor-pointer ${
               view === 'settings' ? 'bg-white/12 text-white' : 'text-[#b8b5ad]'
             }`}
             aria-label="Settings"
@@ -552,7 +539,7 @@ export default function App() {
       </nav>
 
       {/* Main Content */}
-      <main className={`flex-1 min-w-0 bg-transparent md:ml-[170px] ${isElectron ? 'pt-[32px]' : ''}`}>
+      <main className="flex-1 min-w-0 bg-transparent md:ml-[170px]">
         {status && status.engineAvailable === false && (
           <div className="mx-4 sm:mx-6 mt-4 rounded-[10px] bg-[#f7c631]/12 border border-[#f7c631]/40 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
             <div className="text-[#f3ead2] leading-snug">

@@ -284,9 +284,9 @@ export default function GamesView({
             : 'grid-cols-[54px_1fr_68px_90px] md:grid-cols-[68px_minmax(0,1.25fr)_76px_94px_minmax(0,1.3fr)_104px_34px]'
         } items-center px-3 sm:px-4 py-3 hover:bg-white/[0.06] transition-colors cursor-pointer group gap-x-2`}
       >
-        {/* Optional Mini Board Thumbnail (Full View) */}
+        {/* Optional Mini Board Thumbnail (Full View — matches md: grid template) */}
         {showMiniBoard && (
-          <div className="hidden sm:flex items-center justify-center pr-2">
+          <div className="hidden md:flex items-center justify-center pr-2">
             <MiniBoard
               pgn={game.pgn}
               pieceSet={pieceSet}

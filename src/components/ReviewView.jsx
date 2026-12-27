@@ -950,7 +950,7 @@ export default function ReviewView({
           className="w-full max-w-[560px] xl:max-w-[min(calc(100vh-92px),calc(100vw-766px),740px)] shrink-0 flex flex-col justify-center xl:mr-[32px]"
         >
           {/* Top Player Bar (exact 40px height, 10px gap to board, Chess.com clock box) */}
-          <div className="h-[40px] flex items-center justify-between gap-2 mb-[10px] pl-[40px]">
+          <div className="h-[40px] flex items-center justify-between gap-2 mb-[10px] pl-[34px] sm:pl-[40px]">
             <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
               <div className="w-[34px] h-[34px] sm:w-[40px] sm:h-[40px] rounded-[3px] bg-[#525d64] text-[#f0efe9] font-heading font-extrabold text-base sm:text-lg flex items-center justify-center shrink-0">
                 {topPlayer.letter}
@@ -1120,7 +1120,7 @@ export default function ReviewView({
           </div>
 
           {/* Bottom Player Bar (exact 40px height, 10px gap to board, Chess.com clock box) */}
-          <div className="h-[40px] flex items-center justify-between gap-2 mt-[10px] pl-[40px]">
+          <div className="h-[40px] flex items-center justify-between gap-2 mt-[10px] pl-[34px] sm:pl-[40px]">
             <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
               <div className="w-[34px] h-[34px] sm:w-[40px] sm:h-[40px] rounded-[3px] bg-[#1a1916] border border-white/15 text-[#f0efe9] font-heading font-extrabold text-base sm:text-lg flex items-center justify-center shrink-0">
                 {bottomPlayer.letter}

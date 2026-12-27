@@ -5,6 +5,10 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Helvetica, Arial, sans-serif;
     background-color: #1f2734;
     color: #f0efe9;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  button, a, select, input {
+    touch-action: manipulation;
   }
 }
 
@@ -174,8 +178,28 @@
 button:focus-visible,
 select:focus-visible,
 input:focus-visible {
-  outline: 2px solid rgba(129, 182, 76, 0.7);
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+
+/* Comfortable touch targets on phones & tablets */
+@media (pointer: coarse) {
+  .cc-btn-secondary,
+  .cc-ctrl-btn {
+    min-height: 44px;
+  }
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .badge-pop,
+  .badge-fly,
+  .tile-tint-fade {
+    animation: none !important;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Clean subtle scrollbars */
