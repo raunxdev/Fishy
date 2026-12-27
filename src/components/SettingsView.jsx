@@ -393,7 +393,7 @@ export default function SettingsView({
                   value={username}
                   onChange={(e) => onUsernameChange(e.target.value)}
                   placeholder="Enter Chess.com username"
-                  className="w-full h-10 pl-9 pr-3 rounded-[6px] bg-white/[0.08] border border-white/[0.08] text-sm font-medium text-white placeholder:text-[#7f7c75] focus:outline-none focus:border-[#81b64c]/70"
+                  className="cc-btn-secondary w-full h-10 pl-9 pr-3 text-sm font-medium text-white placeholder:text-[#7f7c75] focus:outline-none focus-accent cursor-text"
                 />
               </div>
 
