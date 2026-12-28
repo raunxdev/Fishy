@@ -237,14 +237,13 @@ export default function SettingsView({
 
             <div className="space-y-1.5 text-center sm:text-left">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9e9b93]">
-                Live Preview
+                {t(language, 'settings_live_preview')}
               </div>
               <div className="font-heading text-lg font-extrabold text-white capitalize">
                 {pieceSet.charAt(0).toUpperCase() + pieceSet.slice(1)} · {activeTheme.label}
               </div>
               <p className="text-xs text-[#9e9b93] max-w-[260px]">
-                Changes save automatically and apply immediately to your Game Review board and Full
-                View thumbnails.
+                {t(language, 'settings_live_preview_desc')}
               </p>
             </div>
           </div>
@@ -252,7 +251,7 @@ export default function SettingsView({
           {/* Piece Set Picker */}
           <div className="space-y-2.5">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9e9b93]">
-              Piece Set
+              {t(language, 'settings_piece_set')}
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
               {PIECE_SETS.map((set) => {
@@ -335,13 +334,13 @@ export default function SettingsView({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {[
-                { key: 'showLegalMoves', label: 'Legal Move Dots', desc: 'Dots & capture rings' },
-                { key: 'autoPromoteQueen', label: 'Auto-Promote Queen', desc: 'Skip Q/R/B/N picker' },
-                { key: 'soundEnabled', label: 'Move Sounds', desc: 'Saved default audio' },
-                { key: 'showBestArrowDefault', label: 'Best Move Arrow', desc: 'Show by default' },
-                { key: 'showLinesDefault', label: 'Auto-Open Lines', desc: 'Open Multi-PV strip' },
-                { key: 'showOpeningName', label: 'Opening Name (ECO)', desc: 'Show above moves' },
-                { key: 'showCapturedPieces', label: 'Captured Pieces', desc: 'Material & +N diff', wide: true },
+                { key: 'showLegalMoves', label: t(language, 'settings_opt_legal_moves'), desc: t(language, 'settings_opt_legal_moves_desc') },
+                { key: 'autoPromoteQueen', label: t(language, 'settings_opt_auto_promote'), desc: t(language, 'settings_opt_auto_promote_desc') },
+                { key: 'soundEnabled', label: t(language, 'settings_opt_sounds'), desc: t(language, 'settings_opt_sounds_desc') },
+                { key: 'showBestArrowDefault', label: t(language, 'settings_opt_best_arrow'), desc: t(language, 'settings_opt_best_arrow_desc') },
+                { key: 'showLinesDefault', label: t(language, 'settings_opt_auto_lines'), desc: t(language, 'settings_opt_auto_lines_desc') },
+                { key: 'showOpeningName', label: t(language, 'settings_opt_opening'), desc: t(language, 'settings_opt_opening_desc') },
+                { key: 'showCapturedPieces', label: t(language, 'settings_opt_captured'), desc: t(language, 'settings_opt_captured_desc'), wide: true },
               ].map((item) => {
                 const enabled = Boolean(reviewPrefs[item.key]);
                 return (
@@ -366,7 +365,7 @@ export default function SettingsView({
                         enabled ? 'bg-white/20 text-white' : 'bg-black/30 text-[#8c8982]'
                       }`}
                     >
-                      {enabled ? 'ON' : 'OFF'}
+                      {enabled ? t(language, 'settings_on') : t(language, 'settings_off')}
                     </span>
                   </button>
                 );
@@ -466,7 +465,7 @@ export default function SettingsView({
                   />
                 )}
                 <span>
-                  Active profile: <strong className="text-white">{player.username}</strong>
+                  {t(language, 'settings_active_profile')} <strong className="text-white">{player.username}</strong>
                 </span>
               </div>
             )}
@@ -493,7 +492,11 @@ export default function SettingsView({
             </div>
 
             <div className="grid grid-cols-3 gap-2">
-              {DEPTH_PRESETS.map((opt) => {
+              {[
+                { d: 10, label: t(language, 'settings_depth_fast'), desc: t(language, 'settings_depth_fast_desc') },
+                { d: 12, label: t(language, 'settings_depth_balanced'), desc: t(language, 'settings_depth_balanced_desc') },
+                { d: 15, label: t(language, 'settings_depth_deep'), desc: t(language, 'settings_depth_deep_desc') },
+              ].map((opt) => {
                 const active = depth === opt.d;
                 return (
                   <button
@@ -520,7 +523,7 @@ export default function SettingsView({
 
             <div className="pt-1 space-y-2">
               <div className="flex items-center justify-between text-[11px] text-[#9e9b93]">
-                <span>Custom Depth (8 – 18)</span>
+                <span>{t(language, 'settings_custom_depth')}</span>
                 <span className="tabular-nums font-extrabold text-accent-light bg-accent-subtle px-2 py-0.5 rounded-full">
                   {depth}
                 </span>
@@ -547,7 +550,7 @@ export default function SettingsView({
                     {t(language, 'settings_stockfish_engine')}
                   </h2>
                   <p className="text-xs text-[#9e9b93] mt-0.5">
-                    Installed:{' '}
+                    {t(language, 'settings_installed')}{' '}
                     <strong className="text-[#e6e4de]">
                       {updateInfo?.localName || status?.engineName || 'Stockfish'}
                     </strong>
@@ -694,14 +697,14 @@ export default function SettingsView({
                     className="w-8 h-8 rounded-[4px] bg-cover bg-center border border-white/15 shrink-0"
                     style={{ backgroundImage: `url('${customBgUrl}')` }}
                   />
-                  <span className="text-xs font-bold truncate">Custom Image</span>
+                  <span className="text-xs font-bold truncate">{t(language, 'settings_custom_image')}</span>
                 </button>
               ) : (
                 <label className="p-2 flex items-center gap-2.5 text-left rounded-[6px] border border-dashed border-white/20 bg-black/15 hover:bg-white/[0.06] hover:border-white/35 text-[#b8b5ad] hover:text-white transition-all cursor-pointer">
                   <div className="w-8 h-8 rounded-[4px] bg-white/[0.06] border border-white/10 flex items-center justify-center shrink-0">
                     <Upload className="w-3.5 h-3.5 text-accent" />
                   </div>
-                  <span className="text-xs font-bold truncate">Custom Image</span>
+                  <span className="text-xs font-bold truncate">{t(language, 'settings_custom_image')}</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -714,7 +717,7 @@ export default function SettingsView({
 
             {bgTheme === 'custom' && customBgUrl && (
               <div className="text-[11px] text-accent-light">
-                Using your uploaded custom background image.
+                {t(language, 'settings_using_custom_bg')}
               </div>
             )}
 

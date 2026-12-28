@@ -409,7 +409,7 @@ export default function GamesView({
             className="h-[52px] w-auto mx-auto object-contain mb-4"
           />
           <h1 className="font-heading text-[22px] font-extrabold text-white tracking-tight">
-            Free Local Game Review
+            {t(lang, 'welcome_title')}
           </h1>
           <p className="text-[13px] text-[#b8b5ad] mt-1.5 leading-relaxed">
             {t(lang, 'welcome_desc')}
@@ -449,7 +449,7 @@ export default function GamesView({
               className="cc-btn-secondary px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <ClipboardPaste className="w-3.5 h-3.5" />
-              Or Paste a PGN
+              {t(lang, 'welcome_or_pgn')}
             </button>
           </div>
         </div>
@@ -574,16 +574,16 @@ export default function GamesView({
               title="Refresh games"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              Refresh
+              {t(lang, 'btn_refresh')}
             </button>
             <button
               type="button"
               onClick={() => setShowPgnModal(true)}
               className="cc-btn-secondary h-9 px-3.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-              title="Paste PGN"
+              title={t(lang, 'btn_paste_pgn')}
             >
               <ClipboardPaste className="w-3.5 h-3.5" />
-              Paste PGN
+              {t(lang, 'btn_paste_pgn')}
             </button>
           </div>
         </div>
@@ -627,7 +627,7 @@ export default function GamesView({
             >
               <div className="flex items-center justify-between mb-1">
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#c9c6be]">
-                  <Clock className="w-4 h-4 text-accent" /> Rapid
+                  <Clock className="w-4 h-4 text-accent" /> {t(lang, 'card_rapid')}
                 </span>
                 {overviewData.sparkData.length >= 2 && (
                   <span
@@ -664,7 +664,7 @@ export default function GamesView({
               className="glass-panel p-4 text-left hover:bg-white/[0.06] transition-colors cursor-pointer flex flex-col justify-between"
             >
               <div className="flex items-center gap-1.5 text-xs font-bold text-[#c9c6be]">
-                <Puzzle className="w-4 h-4 text-[#e6912c]" /> Puzzles
+                <Puzzle className="w-4 h-4 text-[#e6912c]" /> {t(lang, 'card_puzzles')}
               </div>
               <div className="mt-2">
                 <div className="font-heading text-2xl font-extrabold text-white tabular-nums">
@@ -685,7 +685,7 @@ export default function GamesView({
               className="glass-panel p-4 text-left hover:bg-white/[0.06] transition-colors cursor-pointer flex flex-col justify-between"
             >
               <div className="flex items-center gap-1.5 text-xs font-bold text-[#c9c6be]">
-                <Palette className="w-4 h-4 text-[#5b8bb4]" /> Your Theme
+                <Palette className="w-4 h-4 text-[#5b8bb4]" /> {t(lang, 'card_your_theme')}
               </div>
               <div className="mt-2 flex items-center justify-between gap-3">
                 <div className="min-w-0">
@@ -694,7 +694,7 @@ export default function GamesView({
                   </div>
                   <div className="text-[11.5px] font-semibold text-[#9e9b93] mt-0.5 truncate">
                     {bgTheme === 'custom'
-                      ? 'Custom'
+                      ? t(lang, 'custom_label')
                       : BACKGROUND_THEMES.find((b) => b.id === bgTheme)?.label || bgTheme}
                   </div>
                 </div>
@@ -770,7 +770,7 @@ export default function GamesView({
                 {games.slice(0, 5).map((g) => renderGameRow(g, false))}
               </div>
             ) : (
-              <div className="py-10 text-center text-xs text-[#9e9b93]">No games loaded yet.</div>
+              <div className="py-10 text-center text-xs text-[#9e9b93]">{t(lang, 'no_games_loaded')}</div>
             )}
           </div>
         </div>
@@ -905,7 +905,7 @@ export default function GamesView({
               ) : (
                 !loading && (
                   <div className="py-14 px-6 text-center text-sm font-bold text-[#f0efe9]">
-                    {games.length ? 'No games match your search/filter.' : 'No games loaded yet.'}
+                    {games.length ? t(lang, 'no_games_match') : t(lang, 'no_games_loaded')}
                   </div>
                 )
               )}
@@ -943,7 +943,7 @@ export default function GamesView({
 
       {/* TAB 3: STATS */}
       {activeTab === 'stats' && (
-        <StatsTab games={games} player={player} reviewSummaries={reviewSummaries} />
+        <StatsTab games={games} player={player} reviewSummaries={reviewSummaries} lang={lang} />
       )}
 
       {/* Slide-Over Search Games Drawer */}

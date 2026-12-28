@@ -15,6 +15,7 @@ import {
 import { formatOpeningName } from '../constants.js';
 import RatingChart from './RatingChart.jsx';
 import Dropdown from './Dropdown.jsx';
+import { t } from '../i18n.js';
 
 const TIME_RANGES = [
   { id: '7d', label: '7 days', days: 7 },
@@ -46,7 +47,7 @@ function formatDateShort(epochSec) {
   });
 }
 
-export default function StatsTab({ games = [], player, reviewSummaries = {} }) {
+export default function StatsTab({ games = [], player, reviewSummaries = {}, lang = 'en' }) {
   const [range, setRange] = useState('90d');
   const [category, setCategory] = useState('rapid');
   const [colorFilter, setColorFilter] = useState('all');
@@ -251,7 +252,7 @@ export default function StatsTab({ games = [], player, reviewSummaries = {} }) {
             </div>
           </div>
           <span className="text-xs text-[#9e9b93] tabular-nums">
-            {computed.scopedCount} games in period
+            {computed.scopedCount} {t(lang, 'stats_games_in_period')}
           </span>
         </div>
 
@@ -264,11 +265,11 @@ export default function StatsTab({ games = [], player, reviewSummaries = {} }) {
         <div className="glass-panel p-4 flex flex-col justify-between gap-3">
           <div className="flex items-center gap-2 font-heading text-sm font-extrabold text-white whitespace-nowrap truncate">
             <Trophy className="w-4 h-4 text-[#f7c631] shrink-0" />
-            Highlights
+            {t(lang, 'stats_highlights')}
           </div>
           <div className="space-y-2.5 text-xs flex-1 flex flex-col justify-between">
             <div className="flex items-center justify-between">
-              <span className="text-[#9e9b93]">Highest Rating</span>
+              <span className="text-[#9e9b93]">{t(lang, 'stats_highest_rating')}</span>
               <div className="text-right">
                 <div className="font-heading font-extrabold text-white tabular-nums">
                   {computed.highestRating ?? '—'}
@@ -279,7 +280,7 @@ export default function StatsTab({ games = [], player, reviewSummaries = {} }) {
               </div>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[#9e9b93]">Best Win</span>
+              <span className="text-[#9e9b93]">{t(lang, 'stats_best_win')}</span>
               <div className="text-right">
                 <div className="font-heading font-extrabold text-accent-light tabular-nums">
                   {computed.bestWin ? computed.bestWin.rating : '—'}
@@ -292,7 +293,7 @@ export default function StatsTab({ games = [], player, reviewSummaries = {} }) {
             <div className="flex items-center justify-between">
               <span className="text-[#9e9b93] inline-flex items-center gap-1">
                 <Flame className="w-3.5 h-3.5 text-[#e6912c]" />
-                Best Win Streak
+                {t(lang, 'stats_best_streak')}
               </span>
               <span className="font-heading font-extrabold text-white tabular-nums">
                 {computed.bestStreak}
@@ -305,29 +306,29 @@ export default function StatsTab({ games = [], player, reviewSummaries = {} }) {
         <div className="glass-panel p-4 flex flex-col justify-between gap-3">
           <div className="flex items-center gap-2 font-heading text-sm font-extrabold text-white whitespace-nowrap truncate">
             <Swords className="w-4 h-4 text-[#5b8bb4] shrink-0" />
-            Avg Opponent
+            {t(lang, 'stats_avg_opponent')}
           </div>
           <div className="grid grid-cols-2 gap-2.5 text-xs">
             <div className="rounded-[5px] bg-black/20 p-2.5 text-center">
-              <div className="text-[#9e9b93] text-[10px] uppercase font-semibold">All</div>
+              <div className="text-[#9e9b93] text-[10px] uppercase font-semibold">{t(lang, 'stats_all')}</div>
               <div className="font-heading text-lg font-extrabold text-white tabular-nums mt-0.5">
                 {computed.avgOpponents.all ?? '—'}
               </div>
             </div>
             <div className="rounded-[5px] bg-black/20 p-2.5 text-center">
-              <div className="text-accent-light text-[10px] uppercase font-semibold">On Win</div>
+              <div className="text-accent-light text-[10px] uppercase font-semibold">{t(lang, 'stats_on_win')}</div>
               <div className="font-heading text-lg font-extrabold text-accent-light tabular-nums mt-0.5">
                 {computed.avgOpponents.win ?? '—'}
               </div>
             </div>
             <div className="rounded-[5px] bg-black/20 p-2.5 text-center">
-              <div className="text-[#b8b5ad] text-[10px] uppercase font-semibold">On Draw</div>
+              <div className="text-[#b8b5ad] text-[10px] uppercase font-semibold">{t(lang, 'stats_on_draw')}</div>
               <div className="font-heading text-lg font-extrabold text-[#e6e4de] tabular-nums mt-0.5">
                 {computed.avgOpponents.draw ?? '—'}
               </div>
             </div>
             <div className="rounded-[5px] bg-black/20 p-2.5 text-center">
-              <div className="text-[#f06e6b] text-[10px] uppercase font-semibold">On Loss</div>
+              <div className="text-[#f06e6b] text-[10px] uppercase font-semibold">{t(lang, 'stats_on_loss')}</div>
               <div className="font-heading text-lg font-extrabold text-[#f06e6b] tabular-nums mt-0.5">
                 {computed.avgOpponents.loss ?? '—'}
               </div>
@@ -339,19 +340,19 @@ export default function StatsTab({ games = [], player, reviewSummaries = {} }) {
         <div className="glass-panel p-4 flex flex-col justify-between gap-3">
           <div className="flex items-center gap-2 font-heading text-sm font-extrabold text-white whitespace-nowrap truncate">
             <Puzzle className="w-4 h-4 text-[#e6912c] shrink-0" />
-            Puzzles & Phases
+            {t(lang, 'stats_puzzles_phases')}
           </div>
           <div className="space-y-2 text-xs flex-1 flex flex-col justify-between">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[#9e9b93]">Highest Puzzle Rating</span>
+                <span className="text-[#9e9b93]">{t(lang, 'stats_highest_puzzle')}</span>
                 <span className="font-heading font-extrabold text-white tabular-nums">
                   {player?.puzzles?.highest ?? '—'}
                 </span>
               </div>
               {player?.puzzles?.rushBest !== null && player?.puzzles?.rushBest !== undefined && (
                 <div className="flex items-center justify-between">
-                  <span className="text-[#9e9b93]">Puzzle Rush Best</span>
+                  <span className="text-[#9e9b93]">{t(lang, 'stats_rush_best')}</span>
                   <span className="font-heading font-extrabold text-[#f7c631] tabular-nums">
                     {player.puzzles.rushBest}
                   </span>
@@ -360,17 +361,17 @@ export default function StatsTab({ games = [], player, reviewSummaries = {} }) {
             </div>
             <div className="pt-2.5 border-t border-white/8 space-y-1.5">
               <div className="text-[10px] uppercase font-bold text-[#8c8982]">
-                Reviewed Games Avg ({computed.advanced.count})
+                {t(lang, 'stats_reviewed_avg')} ({computed.advanced.count})
               </div>
               {computed.advanced.count === 0 ? (
                 <p className="text-[11px] text-[#8c8982] leading-snug">
-                  Review games to unlock average Opening, Tactics & Endgame accuracy.
+                  {t(lang, 'stats_review_hint')}
                 </p>
               ) : (
                 <>
                   <div className="flex items-center justify-between">
                     <span className="text-[#c9c6be] inline-flex items-center gap-1.5">
-                      <BookOpen className="w-3.5 h-3.5 text-[#a88865]" /> Opening
+                      <BookOpen className="w-3.5 h-3.5 text-[#a88865]" /> {t(lang, 'lbl_opening')}
                     </span>
                     <span className="font-heading font-bold text-white tabular-nums">
                       {computed.advanced.opening !== null ? `${computed.advanced.opening}%` : '—'}
@@ -378,7 +379,7 @@ export default function StatsTab({ games = [], player, reviewSummaries = {} }) {
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-[#c9c6be] inline-flex items-center gap-1.5">
-                      <Crosshair className="w-3.5 h-3.5 text-[#5b8bb4]" /> Tactics
+                      <Crosshair className="w-3.5 h-3.5 text-[#5b8bb4]" /> {t(lang, 'lbl_tactics')}
                     </span>
                     <span className="font-heading font-bold text-white tabular-nums">
                       {computed.advanced.tactics !== null ? `${computed.advanced.tactics}%` : '—'}
@@ -386,7 +387,7 @@ export default function StatsTab({ games = [], player, reviewSummaries = {} }) {
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-[#c9c6be] inline-flex items-center gap-1.5">
-                      <Crown className="w-3.5 h-3.5 text-[#f7c631]" /> Endgame
+                      <Crown className="w-3.5 h-3.5 text-[#f7c631]" /> {t(lang, 'lbl_endgame')}
                     </span>
                     <span className="font-heading font-bold text-white tabular-nums">
                       {computed.advanced.endgame !== null ? `${computed.advanced.endgame}%` : '—'}
@@ -403,9 +404,9 @@ export default function StatsTab({ games = [], player, reviewSummaries = {} }) {
       <div className="glass-panel p-5 space-y-4">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2.5">
-            <h2 className="font-heading text-sm font-extrabold text-white">Results Breakdown</h2>
+            <h2 className="font-heading text-sm font-extrabold text-white">{t(lang, 'stats_results_breakdown')}</h2>
             <span className="text-[11px] font-bold text-[#9e9b93] bg-white/[0.06] px-2 py-0.5 rounded-full tabular-nums">
-              {computed.total} {computed.total === 1 ? 'game' : 'games'}
+              {computed.total} {computed.total === 1 ? t(lang, 'stats_game') : t(lang, 'stats_games')}
             </span>
           </div>
           <div className="flex items-center gap-0.5 bg-black/30 border border-white/8 p-1 rounded-[7px]">
@@ -420,7 +421,7 @@ export default function StatsTab({ games = [], player, reviewSummaries = {} }) {
                     : 'text-[#9e9b93] hover:text-white'
                 }`}
               >
-                {c.label}
+                {c.id === 'all' ? t(lang, 'stats_all_games') : c.id === 'w' ? t(lang, 'stats_white') : t(lang, 'stats_black')}
               </button>
             ))}
           </div>
@@ -475,7 +476,7 @@ export default function StatsTab({ games = [], player, reviewSummaries = {} }) {
                     boxShadow: '0 0 8px color-mix(in srgb, var(--accent) 70%, transparent)',
                   }}
                 />
-                {computed.wins === 1 ? 'Win' : 'Wins'}
+                {computed.wins === 1 ? t(lang, 'stats_win') : t(lang, 'stats_wins')}
               </div>
               <div className="font-heading text-[18px] font-extrabold text-accent-light tabular-nums leading-tight mt-0.5">
                 {computed.winPct}%
@@ -490,7 +491,7 @@ export default function StatsTab({ games = [], player, reviewSummaries = {} }) {
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#9e9b93]">
                 <span className="w-2 h-2 rounded-full bg-[#9ca3af] shrink-0" />
-                {computed.draws === 1 ? 'Draw' : 'Draws'}
+                {computed.draws === 1 ? t(lang, 'stats_draw') : t(lang, 'stats_draws')}
               </div>
               <div className="font-heading text-[18px] font-extrabold text-[#e6e4de] tabular-nums leading-tight mt-0.5">
                 {computed.drawPct}%
@@ -505,7 +506,7 @@ export default function StatsTab({ games = [], player, reviewSummaries = {} }) {
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#9e9b93]">
                 <span className="w-2 h-2 rounded-full bg-[#e04f4c] shadow-[0_0_8px_rgba(224,79,76,0.65)] shrink-0" />
-                {computed.losses === 1 ? 'Loss' : 'Losses'}
+                {computed.losses === 1 ? t(lang, 'stats_loss') : t(lang, 'stats_losses')}
               </div>
               <div className="font-heading text-[18px] font-extrabold text-[#f06e6b] tabular-nums leading-tight mt-0.5">
                 {computed.lossPct}%

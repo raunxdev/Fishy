@@ -41,7 +41,7 @@ import { getBoardTheme, getPieceExt } from '../themes.js';
 import { getMoveSoundType, playMoveSound, preloadSounds } from '../sounds.js';
 import { findOpeningName } from '../openings.js';
 import { analyzeMoveBrowser, analyzeLinesBrowser } from '../engine/browserApi.js';
-import { t } from '../i18n.js';
+import { t, tClass, formatCoachMoveTitle, localizeCoachComment, getSummaryCoachLineLocalized } from '../i18n.js';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const PIECE_CODES = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'];
@@ -1345,7 +1345,7 @@ export default function ReviewView({
                 <CoachAvatar size={88} />
                 <div className="relative flex-1 bg-white text-[#262421] rounded-[12px] px-4 py-3 text-[14px] font-medium leading-[1.4] shadow-md min-h-[72px] flex items-center">
                   <SpeechBubbleTail />
-                  <span>{getSummaryCoachLine(review, game?.playerColor || 'w')}</span>
+                  <span>{getSummaryCoachLineLocalized(review, game?.playerColor || 'w', lang)}</span>
                 </div>
               </div>
 
@@ -1425,7 +1425,7 @@ export default function ReviewView({
                       key={key}
                       className="grid grid-cols-[1fr_56px_42px_56px] items-center px-1 py-0.5 text-[14px]"
                     >
-                      <span className="text-[14px] font-semibold text-[#e0ded6]">{meta.label}</span>
+                      <span className="text-[14px] font-semibold text-[#e0ded6]">{tClass(lang, key)}</span>
                       <span
                         className="text-center font-heading text-[15px] font-extrabold tabular-nums"
                         style={{ color: wc ? meta.text : '#5e5b55' }}
@@ -1521,8 +1521,7 @@ export default function ReviewView({
                 <div className="relative flex-1 bg-white text-[#262421] rounded-[12px] px-4 py-3 text-[13px] font-medium leading-snug shadow-md min-h-[58px] flex items-center">
                   <SpeechBubbleTail />
                   <span>
-                    Pick a phase to jump right to the key moments of this game, or hit Next to step
-                    move by move.
+                    {t(lang, 'lbl_highlights_intro')}
                   </span>
                 </div>
               </div>
@@ -1554,16 +1553,16 @@ export default function ReviewView({
               <div className="space-y-2 pt-1">
                 {[
                   {
-                    label: 'Openings',
+                    label: t(lang, 'lbl_opening'),
                     emoji: '📚',
-                    desc: 'Moves 1–8',
+                    desc: t(lang, 'lbl_openings_desc'),
                     targetPly: Math.min(totalPlies, 1),
                     stat: review.phaseStats?.opening,
                   },
                   {
-                    label: 'Tactics',
+                    label: t(lang, 'lbl_tactics'),
                     emoji: '🎯',
-                    desc: 'Key middlegame swings',
+                    desc: t(lang, 'lbl_tactics_desc'),
                     targetPly:
                       review.moves.find(
                         (m) =>
@@ -1575,9 +1574,9 @@ export default function ReviewView({
                     stat: review.phaseStats?.tactics,
                   },
                   {
-                    label: 'Strategy',
+                    label: t(lang, 'lbl_strategy'),
                     emoji: '♞',
-                    desc: 'Endgame conversion',
+                    desc: t(lang, 'lbl_strategy_desc'),
                     targetPly:
                       review.moves.find((m) => m.ply >= 49)?.ply ||
                       Math.min(totalPlies, Math.max(1, totalPlies - 4)),
@@ -1634,10 +1633,10 @@ export default function ReviewView({
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-heading text-[13.5px] font-extrabold text-[#262421]">
                           {retryState.status === 'correct'
-                            ? `Nice! ${retryState.triedSan} is best!`
+                            ? `${retryState.triedSan} — ${t(lang, 'lbl_solved')}!`
                             : retryState.status === 'wrong'
-                              ? `${retryState.triedSan} isn't best — try again`
-                              : `Find a better move!`}
+                              ? `${retryState.triedSan} — ${t(lang, 'btn_retry')}`
+                              : t(lang, 'lbl_find_better')}
                         </span>
                         <span
                           className={`text-[10.5px] font-extrabold px-1.5 py-0.5 rounded-[4px] ${
@@ -1649,20 +1648,18 @@ export default function ReviewView({
                           }`}
                         >
                           {retryState.status === 'correct'
-                            ? 'Solved'
+                            ? t(lang, 'lbl_solved')
                             : retryState.status === 'wrong'
-                              ? 'Retry'
-                              : 'Your turn'}
+                              ? t(lang, 'btn_retry')
+                              : t(lang, 'lbl_your_turn')}
                         </span>
                       </div>
                       <p className="text-[12.5px] text-[#3a3733] leading-[1.32]">
                         {retryState.status === 'correct'
-                          ? 'Great eye! You found Stockfish’s top move in this position.'
+                          ? t(lang, 'lbl_retry_solved_desc')
                           : retryState.status === 'wrong'
-                            ? 'Drag another piece on the board, or click Exit Retry / Show to reveal the engine line.'
-                            : `Drag a piece on the board to find the stronger move for ${
-                                activeMove?.color === 'w' ? 'White' : 'Black'
-                              }.`}
+                            ? t(lang, 'lbl_retry_wrong_desc')
+                            : t(lang, 'lbl_retry_prompt')}
                       </p>
                     </div>
                   ) : exploreFen ? (
@@ -1672,29 +1669,29 @@ export default function ReviewView({
                           <div className="flex items-center justify-between gap-2">
                             <span className="inline-flex items-center gap-1.5 font-heading text-[13.5px] font-extrabold text-[#262421]">
                               <Loader2 className="w-3.5 h-3.5 animate-spin text-[#4f7a2c]" />
-                              Analyzing {exploreLastMove?.san || 'move'}...
+                              {t(lang, 'lbl_analyzing')} {exploreLastMove?.san || ''}...
                             </span>
                             <div className="flex items-center gap-1.5 shrink-0">
                               <button
                                 type="button"
                                 onClick={undoExploreMove}
                                 className="inline-flex items-center gap-0.5 text-[11px] font-extrabold text-[#5c5954] hover:text-[#262421] cursor-pointer"
-                                title="Undo last exploration move"
+                                title={t(lang, 'btn_undo')}
                               >
                                 <Undo2 className="w-3 h-3" />
-                                Undo
+                                {t(lang, 'btn_undo')}
                               </button>
                               <button
                                 type="button"
                                 onClick={clearExplore}
                                 className="text-[11px] font-extrabold text-[#4f7a2c] hover:underline cursor-pointer"
                               >
-                                Reset
+                                {t(lang, 'btn_reset')}
                               </button>
                             </div>
                           </div>
                           <p className="text-[12.5px] text-[#3a3733] leading-[1.32]">
-                            Checking Stockfish 19 for your line off the game.
+                            {t(lang, 'lbl_analyzing_desc')}
                           </p>
                         </>
                       ) : exploreAnalysis && CLASSIFICATIONS[exploreAnalysis.classification] ? (
@@ -1703,13 +1700,7 @@ export default function ReviewView({
                             <div className="flex items-center gap-1.5 min-w-0">
                               <ClassBadge type={exploreAnalysis.classification} size={20} />
                               <span className="font-heading text-[13.5px] font-extrabold text-[#262421] truncate">
-                                {exploreAnalysis.san} is{' '}
-                                {['inaccuracy', 'excellent'].includes(exploreAnalysis.classification)
-                                  ? 'an '
-                                  : ['mistake', 'blunder', 'miss'].includes(exploreAnalysis.classification)
-                                    ? 'a '
-                                    : ''}
-                                {CLASSIFICATIONS[exploreAnalysis.classification].label.toLowerCase()}
+                                {formatCoachMoveTitle(exploreAnalysis.san, exploreAnalysis.classification, lang)}
                               </span>
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
@@ -1727,7 +1718,7 @@ export default function ReviewView({
                                 type="button"
                                 onClick={undoExploreMove}
                                 className="inline-flex items-center gap-0.5 text-[11px] font-extrabold text-[#5c5954] hover:text-[#262421] cursor-pointer"
-                                title="Undo last exploration move"
+                                title={t(lang, 'btn_undo')}
                               >
                                 <Undo2 className="w-3 h-3" />
                               </button>
@@ -1736,19 +1727,19 @@ export default function ReviewView({
                                 onClick={clearExplore}
                                 className="text-[11px] font-extrabold text-[#4f7a2c] hover:underline cursor-pointer"
                               >
-                                Reset
+                                {t(lang, 'btn_reset')}
                               </button>
                             </div>
                           </div>
                           <p className="text-[12.5px] text-[#3a3733] leading-[1.32]">
-                            {exploreAnalysis.comment}
+                            {localizeCoachComment(exploreAnalysis, lang)}
                           </p>
                         </>
                       ) : (
                         <>
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-heading text-[13.5px] font-extrabold text-[#262421]">
-                              Free Exploration
+                              {t(lang, 'lbl_free_explore')}
                             </span>
                             <div className="flex items-center gap-1.5 shrink-0">
                               <button
@@ -1757,25 +1748,25 @@ export default function ReviewView({
                                 className="inline-flex items-center gap-0.5 text-[11px] font-extrabold text-[#5c5954] hover:text-[#262421] cursor-pointer"
                               >
                                 <Undo2 className="w-3 h-3" />
-                                Undo
+                                {t(lang, 'btn_undo')}
                               </button>
                               <button
                                 type="button"
                                 onClick={clearExplore}
                                 className="text-[11px] font-extrabold text-[#4f7a2c] hover:underline cursor-pointer"
                               >
-                                Reset
+                                {t(lang, 'btn_reset')}
                               </button>
                             </div>
                           </div>
                           <p className="text-[12.5px] text-[#3a3733] leading-[1.32]">
-                            Testing your own variation off the game line. Drag more pieces or click Reset to jump back.
+                            {t(lang, 'lbl_free_explore_desc')}
                           </p>
                         </>
                       )}
                       {exploreHistory.length > 0 && (
                         <div className="text-[10.5px] font-semibold text-[#6b675e] truncate pt-0.5">
-                          Line: {exploreHistory.map((h) => h.lastMove?.san).filter(Boolean).join(' · ')}
+                          {t(lang, 'lbl_line')}: {exploreHistory.map((h) => h.lastMove?.san).filter(Boolean).join(' · ')}
                         </div>
                       )}
                     </div>
@@ -1785,13 +1776,7 @@ export default function ReviewView({
                         <div className="flex items-center gap-1.5 min-w-0">
                           <ClassBadge type={activeMove.classification} size={20} />
                           <span className="font-heading text-[13.5px] font-extrabold text-[#262421] truncate">
-                            {activeMove.san} is{' '}
-                            {['inaccuracy', 'excellent'].includes(activeMove.classification)
-                              ? 'an '
-                              : ['mistake', 'blunder', 'miss'].includes(activeMove.classification)
-                                ? 'a '
-                                : ''}
-                            {activeMeta.label.toLowerCase()}
+                            {formatCoachMoveTitle(activeMove.san, activeMove.classification, lang)}
                           </span>
                         </div>
                         <span
@@ -1806,13 +1791,12 @@ export default function ReviewView({
                         </span>
                       </div>
                       <p className="text-[12.5px] text-[#3a3733] leading-[1.32]">
-                        {activeMove.comment}
+                        {localizeCoachComment(activeMove, lang)}
                       </p>
                     </>
                   ) : (
                     <p className="text-[12.5px] font-medium text-[#262421]">
-                      Starting position. Use the arrow keys or playback buttons below to step
-                      through the game!
+                      {t(lang, 'lbl_starting_pos')}
                     </p>
                   )}
                   </div>
