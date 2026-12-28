@@ -221,6 +221,113 @@ class BrowserStockfishWorker {
 
 export const browserEngine = new BrowserStockfishWorker();
 
+function mapChessComGame(g, username) {
+  const isWhite = g.white?.username?.toLowerCase() === username;
+  return {
+    id: g.uuid || g.url || `${g.end_time}-${g.white?.username}-${g.black?.username}`,
+    url: g.url,
+    endTime: g.end_time,
+    timeClass: g.time_class || 'rapid',
+    timeControl: g.time_control || '',
+    rated: Boolean(g.rated),
+    playerColor: isWhite ? 'w' : 'b',
+    result: getGameResult(g, username),
+    resultDetail: isWhite ? g.white?.result : g.black?.result,
+    white: {
+      username: g.white?.username || 'White',
+      rating: g.white?.rating || null,
+      result: g.white?.result || '',
+    },
+    black: {
+      username: g.black?.username || 'Black',
+      rating: g.black?.rating || null,
+      result: g.black?.result || '',
+    },
+    opening: extractOpeningFromPgn(g.pgn),
+    pgn: g.pgn,
+  };
+}
+
+function getRecentMonthUrls(username, monthsBack = 2) {
+  const urls = [];
+  const now = new Date();
+  for (let i = 0; i < monthsBack; i++) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+    const y = d.getUTCFullYear();
+    const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+    urls.push(`https://api.chess.com/pub/player/${encodeURIComponent(username)}/games/${y}/${m}`);
+  }
+  return urls;
+}
+
+export function mergeAndSortGames(existingGames, newGames) {
+  const map = new Map();
+  for (const g of existingGames || []) {
+    if (g?.id) map.set(g.id, g);
+  }
+  for (const g of newGames || []) {
+    if (g?.id) map.set(g.id, g);
+  }
+  return [...map.values()].sort((a, b) => (b.endTime || 0) - (a.endTime || 0));
+}
+
+export async function refreshLatestGamesBrowser(rawUsername, existingGames = []) {
+  const username = (rawUsername || '').trim().toLowerCase();
+  if (!username) throw new Error('Username is required.');
+  const ts = Date.now();
+  const fetchOpts = { cache: 'no-store' };
+  const recentUrls = getRecentMonthUrls(username, 2);
+
+  const [profileRes, statsRes, ...monthResponses] = await Promise.all([
+    fetch(`https://api.chess.com/pub/player/${encodeURIComponent(username)}?_=${ts}`, fetchOpts),
+    fetch(`https://api.chess.com/pub/player/${encodeURIComponent(username)}/stats?_=${ts}`, fetchOpts),
+    ...recentUrls.map((url) =>
+      fetch(`${url}?_=${ts}`, fetchOpts)
+        .then((r) => (r.ok ? r.json() : { games: [] }))
+        .catch(() => ({ games: [] }))
+    ),
+  ]);
+
+  if (!profileRes.ok) {
+    throw new Error(
+      profileRes.status === 404
+        ? `Player "${rawUsername}" not found on Chess.com.`
+        : 'Chess.com API error.'
+    );
+  }
+
+  const profile = await profileRes.json();
+  const stats = statsRes.ok ? await statsRes.json() : {};
+
+  const freshGames = [];
+  for (const arch of monthResponses) {
+    for (const g of arch.games || []) {
+      if (!g.pgn || g.rules !== 'chess') continue;
+      freshGames.push(mapChessComGame(g, username));
+    }
+  }
+
+  return {
+    player: {
+      username: profile.username || rawUsername,
+      avatar: profile.avatar || null,
+      title: profile.title || null,
+      ratings: {
+        rapid: stats?.chess_rapid?.last?.rating || null,
+        blitz: stats?.chess_blitz?.last?.rating || null,
+        bullet: stats?.chess_bullet?.last?.rating || null,
+      },
+      puzzles: {
+        highest: stats?.tactics?.highest?.rating || null,
+        highestDate: stats?.tactics?.highest?.date || null,
+        lowest: stats?.tactics?.lowest?.rating || null,
+        rushBest: stats?.puzzle_rush?.best?.score || null,
+      },
+    },
+    games: mergeAndSortGames(existingGames, freshGames),
+  };
+}
+
 export async function fetchChessComGamesBrowser(rawUsername) {
   const username = (rawUsername || '').trim().toLowerCase();
   if (!username) throw new Error('Username is required.');
@@ -245,7 +352,9 @@ export async function fetchChessComGamesBrowser(rawUsername) {
   const stats = statsRes.ok ? await statsRes.json() : {};
   const archivesData = archivesRes.ok ? await archivesRes.json() : { archives: [] };
 
-  const allArchives = [...(archivesData.archives || [])].reverse();
+  // Always include current & previous UTC month even if archives index lags behind
+  const urlSet = new Set([...getRecentMonthUrls(username, 2), ...(archivesData.archives || []).reverse()]);
+  const allArchives = [...urlSet].sort().reverse();
   const archiveResponses = [];
   const batchSize = 6;
   for (let i = 0; i < allArchives.length; i += batchSize) {
@@ -262,36 +371,14 @@ export async function fetchChessComGamesBrowser(rawUsername) {
     archiveResponses.push(...resBatch);
   }
 
-  const games = [];
+  const rawGames = [];
   for (const arch of archiveResponses) {
-    for (const g of (arch.games || []).reverse()) {
+    for (const g of arch.games || []) {
       if (!g.pgn || g.rules !== 'chess') continue;
-      const isWhite = g.white?.username?.toLowerCase() === username;
-      games.push({
-        id: g.uuid || g.url || `${g.end_time}-${g.white?.username}-${g.black?.username}`,
-        url: g.url,
-        endTime: g.end_time,
-        timeClass: g.time_class || 'rapid',
-        timeControl: g.time_control || '',
-        rated: Boolean(g.rated),
-        playerColor: isWhite ? 'w' : 'b',
-        result: getGameResult(g, username),
-        resultDetail: isWhite ? g.white?.result : g.black?.result,
-        white: {
-          username: g.white?.username || 'White',
-          rating: g.white?.rating || null,
-          result: g.white?.result || '',
-        },
-        black: {
-          username: g.black?.username || 'Black',
-          rating: g.black?.rating || null,
-          result: g.black?.result || '',
-        },
-        opening: extractOpeningFromPgn(g.pgn),
-        pgn: g.pgn,
-      });
+      rawGames.push(mapChessComGame(g, username));
     }
   }
+  const games = mergeAndSortGames([], rawGames);
 
   return {
     player: {

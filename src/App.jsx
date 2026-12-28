@@ -17,7 +17,7 @@ import ReviewView from './components/ReviewView.jsx';
 import SettingsView from './components/SettingsView.jsx';
 import { getBackgroundStyle, getAccentColor, PIECE_SETS } from './themes.js';
 import { getCachedReview, saveCachedReview } from './reviewCache.js';
-import { fetchChessComGamesBrowser, reviewGameBrowser } from './engine/browserApi.js';
+import { fetchChessComGamesBrowser, refreshLatestGamesBrowser, reviewGameBrowser } from './engine/browserApi.js';
 import { t } from './i18n.js';
 
 const DEFAULT_USERNAME = '';
@@ -213,7 +213,7 @@ export default function App() {
       });
   }, []);
 
-  const loadGames = async (user, { silent = false } = {}) => {
+  const loadGames = async (user, { silent = false, fast = false } = {}) => {
     const trimmed = (user || '').trim();
     if (!trimmed) return;
     if (!silent) setLoadingGames(true);
@@ -221,11 +221,14 @@ export default function App() {
     localStorage.setItem('fishy_username', trimmed);
     try {
       let data;
-      if (status?.mode === 'wasm') {
+      const canFastRefresh = fast && games.length > 0 && trimmed.toLowerCase() === (player?.username || username).toLowerCase();
+      if (canFastRefresh) {
+        data = await refreshLatestGamesBrowser(trimmed, games);
+      } else if (status?.mode === 'wasm') {
         data = await fetchChessComGamesBrowser(trimmed);
       } else {
         try {
-          const res = await fetch(`/api/chesscom/games/${encodeURIComponent(trimmed)}`);
+          const res = await fetch(`/api/chesscom/games/${encodeURIComponent(trimmed)}?_=${Date.now()}`, { cache: 'no-store' });
           const ct = res.headers.get('content-type') || '';
           if (!ct.includes('application/json')) throw new Error('no-backend');
           data = await res.json();
@@ -254,6 +257,27 @@ export default function App() {
       if (!silent) setLoadingGames(false);
     }
   };
+
+  // Auto-refresh latest month when switching back to Fishy from Chess.com
+  useEffect(() => {
+    let lastCheck = 0;
+    const onFocusOrVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      const trimmed = (localStorage.getItem('fishy_username') || '').trim();
+      if (!trimmed) return;
+      const now = Date.now();
+      if (now - lastCheck < 4000) return;
+      lastCheck = now;
+      loadGames(trimmed, { silent: true, fast: true });
+    };
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    return () => {
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [games, player]);
 
   useEffect(() => {
     const trimmed = username.trim();
@@ -627,7 +651,7 @@ export default function App() {
             lang={language}
             reviewSummaries={reviewSummaries}
             onOpenSettings={() => setView('settings')}
-            onRefresh={() => loadGames(username)}
+            onRefresh={() => loadGames(username, { fast: true })}
             onConnectUser={(u) => {
               const trimmed = u.trim();
               if (!trimmed) return;

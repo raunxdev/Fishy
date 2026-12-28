@@ -157,8 +157,15 @@ app.get('/api/chesscom/games/:username', async (req, res) => {
     const stats = statsRes.ok ? await statsRes.json() : {};
     const archivesData = archivesRes.ok ? await archivesRes.json() : { archives: [] };
 
-    // Fetch ALL monthly archives (most recent first) in small batches for speed
-    const allArchives = [...(archivesData.archives || [])].reverse();
+    // Always include current & previous UTC month even if archives index lags behind
+    const nowUtc = new Date();
+    const recentMonthUrls = [0, 1].map((i) => {
+      const d = new Date(Date.UTC(nowUtc.getUTCFullYear(), nowUtc.getUTCMonth() - i, 1));
+      const y = d.getUTCFullYear();
+      const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+      return `https://api.chess.com/pub/player/${encodeURIComponent(username)}/games/${y}/${m}`;
+    });
+    const allArchives = [...new Set([...recentMonthUrls, ...(archivesData.archives || [])])].sort().reverse();
     const archiveResponses = [];
     const batchSize = 6;
     for (let i = 0; i < allArchives.length; i += batchSize) {
@@ -175,13 +182,14 @@ app.get('/api/chesscom/games/:username', async (req, res) => {
       archiveResponses.push(...resBatch);
     }
 
-    const games = [];
+    const gameMap = new Map();
     for (const arch of archiveResponses) {
-      for (const g of (arch.games || []).reverse()) {
+      for (const g of arch.games || []) {
         if (!g.pgn || g.rules !== 'chess') continue;
         const isWhite = g.white?.username?.toLowerCase() === username;
-        games.push({
-          id: g.uuid || g.url || `${g.end_time}-${g.white?.username}-${g.black?.username}`,
+        const id = g.uuid || g.url || `${g.end_time}-${g.white?.username}-${g.black?.username}`;
+        gameMap.set(id, {
+          id,
           url: g.url,
           endTime: g.end_time,
           timeClass: g.time_class || 'rapid',
@@ -205,6 +213,7 @@ app.get('/api/chesscom/games/:username', async (req, res) => {
         });
       }
     }
+    const games = [...gameMap.values()].sort((a, b) => (b.endTime || 0) - (a.endTime || 0));
 
     res.json({
       player: {

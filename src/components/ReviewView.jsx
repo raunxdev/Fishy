@@ -129,6 +129,39 @@ function getCoachMood(classification) {
   return 'neutral';
 }
 
+function findKingSquare(fen, color) {
+  try {
+    const ch = new Chess(fen);
+    const board = ch.board();
+    const files = 'abcdefgh';
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const piece = board[r][c];
+        if (piece && piece.type === 'k' && piece.color === color) {
+          return `${files[c]}${8 - r}`;
+        }
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function getSquareCornerPos(square, flipped) {
+  if (!square) return null;
+  const files = 'abcdefgh';
+  const fileIdx = files.indexOf(square[0]);
+  const rankIdx = Number(square[1]) - 1;
+  if (fileIdx < 0 || rankIdx < 0 || rankIdx > 7) return null;
+  const col = flipped ? 7 - fileIdx : fileIdx;
+  const row = flipped ? rankIdx : 7 - rankIdx;
+  return {
+    left: `${(col + 1) * 12.5}%`,
+    top: `${row * 12.5}%`,
+  };
+}
+
 function findCheckedKingSquare(fen) {
   try {
     const ch = new Chess(fen);
@@ -1069,7 +1102,74 @@ export default function ReviewView({
                   </div>
                 </div>
               )}
-              {badgeOverlayPos && badgeMove && (
+              {(() => {
+                if (!isFinalMove || exploreFen || retryState) return null;
+                let winner = null;
+                if (activeMove?.san?.includes('#')) {
+                  winner = activeMove.color;
+                } else if (review?.headers?.Result === '1-0') {
+                  winner = 'w';
+                } else if (review?.headers?.Result === '0-1') {
+                  winner = 'b';
+                } else if (game?.result === 'win') {
+                  winner = game.playerColor || 'w';
+                } else if (game?.result === 'loss') {
+                  winner = game.playerColor === 'w' ? 'b' : 'w';
+                }
+                if (!winner) return null;
+                const loser = winner === 'w' ? 'b' : 'w';
+                const winSq = findKingSquare(displayFen, winner);
+                const loseSq = findKingSquare(displayFen, loser);
+                const winPos = getSquareCornerPos(winSq, flipped);
+                const losePos = getSquareCornerPos(loseSq, flipped);
+                return (
+                  <>
+                    {winPos && (
+                      <div
+                        className="absolute z-20 pointer-events-none"
+                        style={{
+                          left: winPos.left,
+                          top: winPos.top,
+                          width: '6.6%',
+                          height: '6.6%',
+                          transform: 'translate(-56%, -44%)',
+                        }}
+                      >
+                        <img
+                          key={`win-${winSq}`}
+                          src="/badges-fishy/win.png"
+                          alt="Win"
+                          title="Winner"
+                          draggable={false}
+                          className="w-full h-full object-contain badge-fly"
+                        />
+                      </div>
+                    )}
+                    {losePos && (
+                      <div
+                        className="absolute z-20 pointer-events-none"
+                        style={{
+                          left: losePos.left,
+                          top: losePos.top,
+                          width: '6.6%',
+                          height: '6.6%',
+                          transform: 'translate(-56%, -44%)',
+                        }}
+                      >
+                        <img
+                          key={`lose-${loseSq}`}
+                          src="/badges-fishy/resigned.png"
+                          alt="Resigned / Lost"
+                          title={game?.resultDetail === 'resigned' ? 'Resigned' : 'Lost'}
+                          draggable={false}
+                          className="w-full h-full object-contain badge-fly"
+                        />
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
+              {badgeOverlayPos && badgeMove && !(!exploreFen && !retryState && isFinalMove && (review?.headers?.Result === '1-0' || review?.headers?.Result === '0-1' || activeMove?.san?.includes('#') || game?.result === 'win' || game?.result === 'loss')) && (
                 <div
                   className="absolute z-20 pointer-events-none"
                   style={{
@@ -1081,40 +1181,14 @@ export default function ReviewView({
                   }}
                 >
                   <div
-                    key={`${exploreFen ? `exp-${badgeMove.uci}` : badgeMove.ply}-${!exploreFen && endGlyph ? endGlyph.label : badgeMove.classification}`}
+                    key={`${exploreFen ? `exp-${badgeMove.uci}` : badgeMove.ply}-${badgeMove.classification}`}
                     className={`w-full h-full ${
-                      (!exploreFen && endGlyph) || ['great', 'brilliant'].includes(badgeMove.classification)
+                      ['great', 'brilliant'].includes(badgeMove.classification)
                         ? 'badge-fly'
                         : 'badge-pop'
                     }`}
                   >
-                    {!exploreFen && endGlyph ? (
-                      <div className="relative w-full h-full" title={endGlyph.label}>
-                        <div
-                          className="absolute inset-0 rounded-full"
-                          style={{
-                            backgroundColor: 'rgba(120, 120, 120, 0.55)',
-                            transform: 'translate(2%, 5%)',
-                          }}
-                        />
-                        <div
-                          className="relative w-full h-full rounded-full flex items-center justify-center"
-                          style={{ backgroundColor: endGlyph.bg }}
-                        >
-                          {endGlyph.kind === 'crown' ? (
-                            <svg viewBox="0 0 24 24" fill="#ffffff" style={{ width: '62%', height: '62%' }} aria-label="Checkmate">
-                              <path d="M3 18h18v2H3v-2zm0-11l4.5 4L12 5l4.5 6L21 7l-1.8 9H4.8L3 7z" />
-                            </svg>
-                          ) : (
-                            <svg viewBox="0 0 24 24" fill="#ffffff" style={{ width: '58%', height: '58%' }} aria-label="Resignation">
-                              <path d="M6 3h2v18H6V3zm3 1h10l-2.5 4L19 12H9V4z" />
-                            </svg>
-                          )}
-                        </div>
-                      </div>
-                    ) : (
-                      <ClassBadge type={badgeMove.classification} size="100%" />
-                    )}
+                    <ClassBadge type={badgeMove.classification} size="100%" />
                   </div>
                 </div>
               )}

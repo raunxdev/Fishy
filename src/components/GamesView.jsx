@@ -768,7 +768,7 @@ export default function GamesView({
             </div>
             {games.length > 0 ? (
               <div className="divide-y divide-white/[0.06]">
-                {games.slice(0, 5).map((g) => renderGameRow(g, false))}
+                {[...games].sort((a, b) => (b.endTime || 0) - (a.endTime || 0)).slice(0, 5).map((g) => renderGameRow(g, false))}
               </div>
             ) : (
               <div className="py-10 text-center text-xs text-[#9e9b93]">{t(lang, 'no_games_loaded')}</div>
