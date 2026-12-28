@@ -224,11 +224,13 @@ export const browserEngine = new BrowserStockfishWorker();
 export async function fetchChessComGamesBrowser(rawUsername) {
   const username = (rawUsername || '').trim().toLowerCase();
   if (!username) throw new Error('Username is required.');
+  const ts = Date.now();
+  const fetchOpts = { cache: 'no-store' };
 
   const [profileRes, statsRes, archivesRes] = await Promise.all([
-    fetch(`https://api.chess.com/pub/player/${encodeURIComponent(username)}`),
-    fetch(`https://api.chess.com/pub/player/${encodeURIComponent(username)}/stats`),
-    fetch(`https://api.chess.com/pub/player/${encodeURIComponent(username)}/games/archives`),
+    fetch(`https://api.chess.com/pub/player/${encodeURIComponent(username)}?_=${ts}`, fetchOpts),
+    fetch(`https://api.chess.com/pub/player/${encodeURIComponent(username)}/stats?_=${ts}`, fetchOpts),
+    fetch(`https://api.chess.com/pub/player/${encodeURIComponent(username)}/games/archives?_=${ts}`, fetchOpts),
   ]);
 
   if (!profileRes.ok) {
@@ -249,11 +251,13 @@ export async function fetchChessComGamesBrowser(rawUsername) {
   for (let i = 0; i < allArchives.length; i += batchSize) {
     const batch = allArchives.slice(i, i + batchSize);
     const resBatch = await Promise.all(
-      batch.map((url) =>
-        fetch(url)
+      batch.map((url, idx) => {
+        const isRecent = i === 0 && idx < 2;
+        const reqUrl = isRecent ? `${url}?_=${ts}` : url;
+        return fetch(reqUrl, isRecent ? fetchOpts : undefined)
           .then((r) => (r.ok ? r.json() : { games: [] }))
-          .catch(() => ({ games: [] }))
-      )
+          .catch(() => ({ games: [] }));
+      })
     );
     archiveResponses.push(...resBatch);
   }

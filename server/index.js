@@ -136,13 +136,15 @@ app.get('/api/chesscom/games/:username', async (req, res) => {
 
   const headers = {
     'User-Agent': 'FishyReview/1.0 (local personal chess review app)',
+    'Cache-Control': 'no-cache',
   };
+  const ts = Date.now();
 
   try {
     const [profileRes, statsRes, archivesRes] = await Promise.all([
-      fetch(`https://api.chess.com/pub/player/${encodeURIComponent(username)}`, { headers }),
-      fetch(`https://api.chess.com/pub/player/${encodeURIComponent(username)}/stats`, { headers }),
-      fetch(`https://api.chess.com/pub/player/${encodeURIComponent(username)}/games/archives`, { headers }),
+      fetch(`https://api.chess.com/pub/player/${encodeURIComponent(username)}?_=${ts}`, { headers }),
+      fetch(`https://api.chess.com/pub/player/${encodeURIComponent(username)}/stats?_=${ts}`, { headers }),
+      fetch(`https://api.chess.com/pub/player/${encodeURIComponent(username)}/games/archives?_=${ts}`, { headers }),
     ]);
 
     if (!profileRes.ok) {
@@ -162,11 +164,13 @@ app.get('/api/chesscom/games/:username', async (req, res) => {
     for (let i = 0; i < allArchives.length; i += batchSize) {
       const batch = allArchives.slice(i, i + batchSize);
       const resBatch = await Promise.all(
-        batch.map((url) =>
-          fetch(url, { headers })
+        batch.map((url, idx) => {
+          const isRecent = i === 0 && idx < 2;
+          const reqUrl = isRecent ? `${url}?_=${ts}` : url;
+          return fetch(reqUrl, { headers })
             .then((r) => (r.ok ? r.json() : { games: [] }))
-            .catch(() => ({ games: [] }))
-        )
+            .catch(() => ({ games: [] }));
+        })
       );
       archiveResponses.push(...resBatch);
     }
