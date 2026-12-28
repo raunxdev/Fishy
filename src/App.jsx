@@ -18,6 +18,7 @@ import SettingsView from './components/SettingsView.jsx';
 import { getBackgroundStyle, getAccentColor, PIECE_SETS } from './themes.js';
 import { getCachedReview, saveCachedReview } from './reviewCache.js';
 import { fetchChessComGamesBrowser, reviewGameBrowser } from './engine/browserApi.js';
+import { t } from './i18n.js';
 
 const DEFAULT_USERNAME = '';
 const DEFAULT_REVIEW_PREFS = {
@@ -86,6 +87,10 @@ export default function App() {
   const [accentColor, setAccentColor] = useState(() => {
     return localStorage.getItem('fishy_accent') || 'green';
   });
+  const [language, setLanguage] = useState(() => {
+    const saved = localStorage.getItem('fishy_language');
+    return ['en', 'hi', 'sa', 'sat'].includes(saved) ? saved : 'en';
+  });
   const [reviewPrefs, setReviewPrefs] = useState(readReviewPrefs);
   const [reviewSummaries, setReviewSummaries] = useState(() => {
     try {
@@ -142,6 +147,16 @@ export default function App() {
     setAccentColor(nextAccent);
     localStorage.setItem('fishy_accent', nextAccent);
   };
+
+  const handleLanguageChange = (nextLang) => {
+    setLanguage(nextLang);
+    localStorage.setItem('fishy_language', nextLang);
+    document.documentElement.lang = nextLang;
+  };
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   const handleUpdateReviewPrefs = (patch) => {
     setReviewPrefs((prev) => {
@@ -398,7 +413,7 @@ export default function App() {
             }`}
           >
             <GamesIcon className="w-4 h-4" />
-            Games
+            {t(language, 'nav_games')}
           </button>
           <button
             type="button"
@@ -409,7 +424,7 @@ export default function App() {
             }`}
           >
             <Star className="w-3.5 h-3.5 text-[#f7c631] fill-[#f7c631]" />
-            Review
+            {t(language, 'nav_review')}
           </button>
           <button
             type="button"
@@ -417,7 +432,7 @@ export default function App() {
             className={`min-w-[40px] min-h-[40px] flex items-center justify-center rounded-[6px] cursor-pointer ${
               view === 'settings' ? 'bg-white/12 text-white' : 'text-[#b8b5ad]'
             }`}
-            aria-label="Settings"
+            aria-label={t(language, 'nav_settings')}
           >
             <Settings className="w-4 h-4" />
           </button>
@@ -461,7 +476,7 @@ export default function App() {
                 />
               )}
               <GamesIcon className="w-5 h-5" />
-              Games
+              {t(language, 'nav_games')}
             </button>
 
             <button
@@ -481,7 +496,7 @@ export default function App() {
                 />
               )}
               <Star className="w-5 h-5 text-[#f7c631] fill-[#f7c631] shrink-0" />
-              Review
+              {t(language, 'nav_review')}
             </button>
 
             <button
@@ -500,7 +515,7 @@ export default function App() {
                 />
               )}
               <Settings className="w-5 h-5 text-[#a7a6a2] shrink-0" />
-              Settings
+              {t(language, 'nav_settings')}
             </button>
           </div>
         </div>
@@ -570,6 +585,7 @@ export default function App() {
             boardTheme={boardTheme}
             depth={depth}
             engineMode={status?.mode || 'local'}
+            lang={language}
             reviewPrefs={reviewPrefs}
             onUpdateReviewPrefs={handleUpdateReviewPrefs}
             onBack={() => setView('games')}
@@ -590,6 +606,8 @@ export default function App() {
             onGlassOpacityChange={handleGlassOpacityChange}
             accentColor={accentColor}
             onAccentChange={handleAccentChange}
+            language={language}
+            onLanguageChange={handleLanguageChange}
             reviewPrefs={reviewPrefs}
             onUpdateReviewPrefs={handleUpdateReviewPrefs}
             status={status}
@@ -610,6 +628,7 @@ export default function App() {
             pieceSet={pieceSet}
             boardTheme={boardTheme}
             bgTheme={bgTheme}
+            lang={language}
             reviewSummaries={reviewSummaries}
             onOpenSettings={() => setView('settings')}
             onRefresh={() => loadGames(username)}

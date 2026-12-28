@@ -41,6 +41,7 @@ import { getBoardTheme, getPieceExt } from '../themes.js';
 import { getMoveSoundType, playMoveSound, preloadSounds } from '../sounds.js';
 import { findOpeningName } from '../openings.js';
 import { analyzeMoveBrowser, analyzeLinesBrowser } from '../engine/browserApi.js';
+import { t } from '../i18n.js';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const PIECE_CODES = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'];
@@ -174,6 +175,7 @@ export default function ReviewView({
   boardTheme = 'green',
   depth = 12,
   engineMode = 'local',
+  lang = 'en',
   reviewPrefs = {},
   onUpdateReviewPrefs,
   onBack,
@@ -1182,7 +1184,7 @@ export default function ReviewView({
 
           <div className="flex items-center gap-2 font-heading font-extrabold text-[17px] text-white tracking-tight">
             <GameReviewIcon />
-            Game Review
+            {t(lang, 'review_title')}
           </div>
 
           <div className="flex items-center gap-0.5">
@@ -1237,7 +1239,7 @@ export default function ReviewView({
         {error && (
           <div className="flex-1 p-6 flex flex-col items-center justify-center text-center gap-4">
             <div className="w-full max-w-[300px] rounded-[12px] bg-[#ca3431]/12 border border-[#ca3431]/35 p-5 flex flex-col items-center gap-2.5">
-              <div className="text-[14px] font-extrabold text-[#ff9996]">Review Failed</div>
+              <div className="text-[14px] font-extrabold text-[#ff9996]">{t(lang, 'lbl_review_failed')}</div>
               <p className="text-[12px] leading-relaxed text-[#d6d3cb]">{error}</p>
             </div>
             <button
@@ -1245,7 +1247,7 @@ export default function ReviewView({
               onClick={onBack}
               className="cc-btn-secondary px-5 py-2.5 text-xs font-bold text-white cursor-pointer"
             >
-              Back to Games
+              {t(lang, 'btn_back_to_games')}
             </button>
           </div>
         )}
@@ -1271,7 +1273,7 @@ export default function ReviewView({
                           Analyzing move {progress.current} of {progress.total}
                         </div>
                         <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#5c5954]">
-                          <span>Current eval</span>
+                          <span>{t(lang, 'lbl_current_eval')}</span>
                           <span
                             className={`px-1.5 py-0.5 rounded-[4px] font-heading font-extrabold tabular-nums text-[10.5px] leading-none ${
                               isNegEval ? 'bg-[#2b2926] text-white' : 'bg-[#e8e6de] text-[#262421]'
@@ -1284,10 +1286,10 @@ export default function ReviewView({
                     ) : (
                       <div className="space-y-0.5">
                         <div className="font-heading text-[13.5px] font-extrabold text-[#262421]">
-                          Warming up Stockfish 19...
+                          {t(lang, 'lbl_warming_up')}
                         </div>
                         <div className="text-[11px] font-medium text-[#5c5954]">
-                          Preparing position tree
+                          {t(lang, 'lbl_preparing_tree')}
                         </div>
                       </div>
                     )}
@@ -1300,7 +1302,7 @@ export default function ReviewView({
                     <span className="inline-flex items-center gap-2 text-[#d6d3cb]">
                       {engineMode === 'wasm' ? 'Stockfish 19 (WASM)' : 'Local Stockfish 19'}
                       <span className="px-1.5 py-[1px] rounded-[4px] bg-white/10 text-[10px] font-extrabold text-[#e6e4de] tabular-nums">
-                        Depth {depth}
+                        {t(lang, 'lbl_depth')} {depth}
                       </span>
                     </span>
                     <span className="font-heading font-extrabold text-accent-light tabular-nums text-[12px]">
@@ -1327,7 +1329,7 @@ export default function ReviewView({
                   onClick={onBack}
                   className="cc-btn-secondary w-full py-2 text-[11.5px] font-bold text-[#c9c6be] hover:text-white cursor-pointer"
                 >
-                  Cancel & Back to Games
+                  {t(lang, 'btn_cancel_back')}
                 </button>
               </div>
             </div>
@@ -1368,7 +1370,7 @@ export default function ReviewView({
 
                 {/* Players Avatars Row */}
                 <div className="grid grid-cols-[1fr_96px_96px] items-center gap-2">
-                  <span className="text-[14px] font-semibold text-[#c9c6be]">Players</span>
+                  <span className="text-[14px] font-semibold text-[#c9c6be]">{t(lang, 'lbl_players')}</span>
                   <div className="flex justify-center">
                     <div
                       className={`w-[52px] h-[52px] rounded-[6px] bg-[#525d64] text-white font-bold text-2xl flex items-center justify-center shadow ${
@@ -1395,7 +1397,7 @@ export default function ReviewView({
 
                 {/* Accuracy Row */}
                 <div className="grid grid-cols-[1fr_96px_96px] items-center gap-2">
-                  <span className="text-[14px] font-semibold text-[#c9c6be]">Accuracy</span>
+                  <span className="text-[14px] font-semibold text-[#c9c6be]">{t(lang, 'lbl_accuracy')}</span>
                   <div className="flex justify-center">
                     <span className="min-w-[78px] text-center py-1.5 rounded-[4px] bg-white text-[#262421] font-heading font-extrabold text-[16px] tabular-nums shadow">
                       {review.accuracy.w.toFixed(1)}
@@ -1447,7 +1449,7 @@ export default function ReviewView({
               {/* Game Rating Row (Estimated Elo) */}
               {review.gameRating && (
                 <div className="pt-3 border-t border-white/8 grid grid-cols-[1fr_96px_96px] items-center gap-2">
-                  <span className="text-[14px] font-semibold text-[#c9c6be]">Game Rating</span>
+                  <span className="text-[14px] font-semibold text-[#c9c6be]">{t(lang, 'lbl_game_rating')}</span>
                   <div className="flex justify-center">
                     <span className="min-w-[78px] text-center py-1.5 rounded-[4px] bg-white text-[#262421] font-heading font-extrabold text-[16px] tabular-nums shadow">
                       {review.gameRating.w}
@@ -1465,13 +1467,13 @@ export default function ReviewView({
               {review.phaseStats && (
                 <div className="pt-3 border-t border-white/8 space-y-2.5 pb-2">
                   <h3 className="font-heading text-[14px] font-extrabold text-center text-[#f0efe9] tracking-wide">
-                    Advanced Stats
+                    {t(lang, 'lbl_advanced_stats')}
                   </h3>
 
                   {[
-                    { key: 'opening', label: 'Opening', icon: BookOpen },
-                    { key: 'tactics', label: 'Tactics', icon: Crosshair },
-                    { key: 'endgame', label: 'Endgame', icon: Crown },
+                    { key: 'opening', label: t(lang, 'lbl_opening'), icon: BookOpen },
+                    { key: 'tactics', label: t(lang, 'lbl_tactics'), icon: Crosshair },
+                    { key: 'endgame', label: t(lang, 'lbl_endgame'), icon: Crown },
                   ].map(({ key, label, icon: Icon }) => {
                     const row = review.phaseStats[key];
                     return (
@@ -1503,7 +1505,7 @@ export default function ReviewView({
                 onClick={handleStartReview}
                 className="w-full py-3.5 cc-btn-green font-heading text-white font-extrabold text-[19px] tracking-tight cursor-pointer"
               >
-                Start Review
+                {t(lang, 'btn_start_review')}
               </button>
             </div>
           </>
@@ -1533,7 +1535,7 @@ export default function ReviewView({
                   className="cc-btn-secondary py-2.5 text-[13px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" />
-                  Summary
+                  {t(lang, 'btn_summary')}
                 </button>
                 <button
                   type="button"
@@ -1544,7 +1546,7 @@ export default function ReviewView({
                   className="cc-btn-green py-2.5 text-[13px] font-extrabold text-white inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <ArrowRight className="w-4 h-4 stroke-[3]" />
-                  Next
+                  {t(lang, 'btn_next')}
                 </button>
               </div>
 
@@ -1825,7 +1827,7 @@ export default function ReviewView({
                   className="cc-btn-secondary py-2.5 px-2 text-[12px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer truncate"
                 >
                   <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">Highlights</span>
+                  <span className="truncate">{t(lang, 'btn_highlights')}</span>
                 </button>
                 <button
                   type="button"
@@ -1842,7 +1844,7 @@ export default function ReviewView({
                         : { fill: 'rgba(255,255,255,0.8)', color: 'rgba(255,255,255,0.8)' }
                     }
                   />
-                  Best
+                  {t(lang, 'btn_best')}
                 </button>
                 <button
                   type="button"
@@ -1857,12 +1859,12 @@ export default function ReviewView({
                   {showLineState ? (
                     <>
                       <Pause className="w-3.5 h-3.5 shrink-0" />
-                      Stop ({showLineState.idx + 1}/{showLineState.fens.length})
+                      {t(lang, 'btn_stop')} ({showLineState.idx + 1}/{showLineState.fens.length})
                     </>
                   ) : (
                     <>
                       <Play className="w-3.5 h-3.5 fill-white shrink-0" />
-                      Show
+                      {t(lang, 'btn_show')}
                     </>
                   )}
                 </button>
@@ -1886,7 +1888,7 @@ export default function ReviewView({
                   }`}
                 >
                   <RotateCcw className="w-3 h-3 shrink-0" />
-                  {retryState ? 'Exit Retry' : 'Retry'}
+                  {retryState ? t(lang, 'btn_exit_retry') : t(lang, 'btn_retry')}
                 </button>
                 <button
                   type="button"
@@ -1896,7 +1898,7 @@ export default function ReviewView({
                   className="cc-btn-secondary py-1.5 px-2 text-[11.5px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed text-[#d6d3cb] hover:text-white"
                 >
                   <Crosshair className="w-3 h-3 shrink-0 text-accent" />
-                  Key ({keyPlies.length})
+                  {t(lang, 'btn_key')} ({keyPlies.length})
                 </button>
                 <button
                   type="button"
@@ -1909,7 +1911,7 @@ export default function ReviewView({
                   }`}
                 >
                   <ListTree className="w-3 h-3 shrink-0" />
-                  Lines
+                  {t(lang, 'btn_lines')}
                 </button>
               </div>
 

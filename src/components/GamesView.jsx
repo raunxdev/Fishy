@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { formatTimeControl, formatOpeningName } from '../constants.js';
 import { getBoardTheme, getPieceExt, BACKGROUND_THEMES } from '../themes.js';
+import { t } from '../i18n.js';
 import RatingChart from './RatingChart.jsx';
 import MiniBoard from './MiniBoard.jsx';
 import StatsTab from './StatsTab.jsx';
@@ -91,6 +92,7 @@ export default function GamesView({
   pieceSet = 'fishy',
   boardTheme = 'green',
   bgTheme = 'glass-king',
+  lang = 'en',
   reviewSummaries = {},
   onOpenSettings,
   onRefresh,
@@ -410,7 +412,7 @@ export default function GamesView({
             Free Local Game Review
           </h1>
           <p className="text-[13px] text-[#b8b5ad] mt-1.5 leading-relaxed">
-            Enter your Chess.com username to sync your games and review them locally with Stockfish 19 — no subscription needed.
+            {t(lang, 'welcome_desc')}
           </p>
 
           <form
@@ -424,9 +426,9 @@ export default function GamesView({
               type="text"
               value={setupInput}
               onChange={(e) => setSetupInput(e.target.value)}
-              placeholder="Enter your Chess.com username"
+              placeholder={t(lang, 'welcome_placeholder')}
               autoFocus
-              className="w-full h-11 px-4 rounded-[8px] bg-black/30 border border-white/12 text-[14px] font-semibold text-white placeholder:text-[#78808b] focus:outline-none focus:border-[#81b64c]/75 focus:ring-2 focus:ring-[#81b64c]/20 transition-all"
+              className="cc-btn-secondary w-full h-11 px-4 text-[14px] font-semibold text-white placeholder:text-[#78808b] focus:outline-none focus-accent cursor-text transition-all"
             />
             {error && (
               <p className="text-xs font-semibold text-[#ff9996] px-1">{error}</p>
@@ -436,7 +438,7 @@ export default function GamesView({
               disabled={!setupInput.trim() || loading}
               className="w-full h-11 cc-btn-green text-[14px] font-extrabold text-white cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             >
-              Load My Games
+              {loading ? t(lang, 'welcome_loading') : t(lang, 'welcome_cta')}
             </button>
           </form>
 
@@ -588,18 +590,18 @@ export default function GamesView({
 
         {/* Exact 3-Tab Profile Header Strip: Overview | Games | Stats */}
         <div className="flex items-center px-4 glass-sub border-t border-white/8">
-          {PROFILE_TABS.map((t) => (
+          {PROFILE_TABS.map((tab) => (
             <button
-              key={t.id}
+              key={tab.id}
               type="button"
-              onClick={() => setActiveTab(t.id)}
+              onClick={() => setActiveTab(tab.id)}
               className={`px-5 py-3.5 text-[14px] font-bold border-b-[3px] transition-colors cursor-pointer ${
-                activeTab === t.id
+                activeTab === tab.id
                   ? 'border-accent text-white'
                   : 'border-transparent text-[#b8b5ad] hover:text-white'
               }`}
             >
-              {t.label}
+              {t(lang, `tab_${tab.id}`, tab.label)}
             </button>
           ))}
         </div>
@@ -673,7 +675,7 @@ export default function GamesView({
                   {player?.puzzles?.rushBest ? ` • Rush best ${player.puzzles.rushBest}` : ''}
                 </div>
               </div>
-              <div className="mt-3 text-xs font-bold text-accent-light">View full stats →</div>
+              <div className="mt-3 text-xs font-bold text-accent-light">{t(lang, 'view_full_stats')}</div>
             </button>
 
             {/* Your Theme Card */}
@@ -708,7 +710,7 @@ export default function GamesView({
                 </div>
               </div>
               <div className="mt-3 text-xs font-bold text-accent-light">
-                Customize in Settings →
+                {t(lang, 'customize_in_settings')}
               </div>
             </button>
           </div>
@@ -717,7 +719,7 @@ export default function GamesView({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="glass-panel p-4">
               <div className="text-[11px] font-semibold text-[#9e9b93] uppercase tracking-wider">
-                Games Loaded
+                {t(lang, 'card_games_loaded')}
               </div>
               <div className="font-heading text-2xl font-extrabold text-white tabular-nums mt-1">
                 {overviewData.total}
@@ -725,7 +727,7 @@ export default function GamesView({
             </div>
             <div className="glass-panel p-4">
               <div className="text-[11px] font-semibold text-[#9e9b93] uppercase tracking-wider">
-                Win Rate
+                {t(lang, 'card_win_rate')}
               </div>
               <div className="font-heading text-2xl font-extrabold text-accent-light tabular-nums mt-1">
                 {overviewData.winPct}%
@@ -733,7 +735,7 @@ export default function GamesView({
             </div>
             <div className="glass-panel p-4">
               <div className="text-[11px] font-semibold text-[#9e9b93] uppercase tracking-wider">
-                Wins / Losses
+                {t(lang, 'card_wins_losses')}
               </div>
               <div className="font-heading text-2xl font-extrabold text-white tabular-nums mt-1">
                 <span className="text-accent-light">{overviewData.wins}</span>
@@ -743,7 +745,7 @@ export default function GamesView({
             </div>
             <div className="glass-panel p-4">
               <div className="text-[11px] font-semibold text-[#9e9b93] uppercase tracking-wider">
-                Favorites
+                {t(lang, 'card_favorites')}
               </div>
               <div className="font-heading text-2xl font-extrabold text-white tabular-nums mt-1">
                 {favorites.size}
@@ -754,7 +756,7 @@ export default function GamesView({
           {/* Latest 5 Games */}
           <div className="glass-panel overflow-hidden">
             <div className="px-5 py-3.5 glass-sub border-b border-white/8 flex items-center justify-between">
-              <h2 className="font-heading text-sm font-extrabold text-white">Recent Games</h2>
+              <h2 className="font-heading text-sm font-extrabold text-white">{t(lang, 'recent_games')}</h2>
               <button
                 type="button"
                 onClick={() => setActiveTab('games')}

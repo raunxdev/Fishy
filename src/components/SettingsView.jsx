@@ -15,6 +15,7 @@ import {
   Image as ImageIcon,
   Upload,
   Sparkles,
+  Languages,
 } from 'lucide-react';
 import {
   PIECE_SETS,
@@ -26,6 +27,7 @@ import {
 } from '../themes.js';
 import { playMoveSound } from '../sounds.js';
 import { getCachedReviewCount, clearCachedReviews } from '../reviewCache.js';
+import { LANGUAGES, t } from '../i18n.js';
 import RangeSlider from './RangeSlider.jsx';
 
 const DEPTH_PRESETS = [
@@ -56,6 +58,8 @@ export default function SettingsView({
   onGlassOpacityChange,
   accentColor = 'green',
   onAccentChange,
+  language = 'en',
+  onLanguageChange,
   reviewPrefs = {},
   onUpdateReviewPrefs,
   status,
@@ -174,7 +178,9 @@ export default function SettingsView({
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2.5">
               <Palette className="w-4 h-4 text-accent" />
-              <h2 className="font-heading text-sm font-extrabold text-white">Pieces & Board</h2>
+              <h2 className="font-heading text-sm font-extrabold text-white">
+                {t(language, 'settings_pieces_board')}
+              </h2>
             </div>
 
             <button
@@ -183,7 +189,7 @@ export default function SettingsView({
               className="cc-btn-secondary px-3.5 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Volume2 className="w-3.5 h-3.5 text-accent" />
-              Test Sound
+              {t(language, 'settings_test_sound')}
             </button>
           </div>
 
@@ -281,11 +287,50 @@ export default function SettingsView({
           </div>
           </section>
 
+          {/* Language Picker Card (Indigenous & Regional Scripts) */}
+          <section className="glass-panel p-5 space-y-3.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2.5">
+                <Languages className="w-4 h-4 text-accent" />
+                <div>
+                  <h2 className="font-heading text-sm font-extrabold text-white">
+                    {t(language, 'settings_language')}
+                  </h2>
+                  <p className="text-[11px] text-[#9e9b93] mt-0.5">
+                    {t(language, 'settings_language_desc')}
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {LANGUAGES.map((l) => {
+                const active = language === l.id;
+                return (
+                  <button
+                    key={l.id}
+                    type="button"
+                    onClick={() => onLanguageChange?.(l.id)}
+                    className={`p-2.5 text-left transition-all cursor-pointer ${
+                      active
+                        ? 'rounded-[6px] bg-accent-soft border border-accent-soft border-b-[3px] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] text-white'
+                        : 'cc-btn-secondary text-[#d6d3cb] hover:text-white'
+                    }`}
+                  >
+                    <div className="text-[13px] font-bold truncate">{l.native}</div>
+                    <div className="text-[10px] text-[#9e9b93] truncate">{l.label}</div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
           {/* Review & Board Preferences Card */}
           <section className="glass-panel p-5 space-y-4">
             <div className="flex items-center gap-2.5">
               <Sparkles className="w-4 h-4 text-accent" />
-              <h2 className="font-heading text-sm font-extrabold text-white">Review & Board</h2>
+              <h2 className="font-heading text-sm font-extrabold text-white">
+                {t(language, 'settings_review_board')}
+              </h2>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -330,8 +375,8 @@ export default function SettingsView({
 
             <div className="pt-2 border-t border-white/8 flex items-center justify-between gap-3 flex-wrap">
               <div className="text-xs">
-                <div className="font-bold text-white">Engine Lines (Multi-PV)</div>
-                <div className="text-[10.5px] text-[#9e9b93]">Candidate moves shown in Lines panel</div>
+                <div className="font-bold text-white">{t(language, 'settings_engine_lines')}</div>
+                <div className="text-[10.5px] text-[#9e9b93]">{t(language, 'settings_engine_lines_desc')}</div>
               </div>
               <div className="flex items-center gap-1.5">
                 {[1, 2, 3, 5].map((n) => {
@@ -358,7 +403,9 @@ export default function SettingsView({
           {/* Local Data / Cache Card (keeps left column ending flush with right) */}
           <section className="glass-panel p-5 flex items-center justify-between gap-3 flex-wrap">
             <div className="text-xs">
-              <div className="font-heading text-sm font-extrabold text-white">Local Data</div>
+              <div className="font-heading text-sm font-extrabold text-white">
+                {t(language, 'settings_local_data')}
+              </div>
               <div className="text-[#9e9b93] mt-0.5 tabular-nums">
                 {savedCounts.reviews} summary · {idbCount} full cached review{idbCount === 1 ? '' : 's'} ·{' '}
                 {savedCounts.favs} favorite{savedCounts.favs === 1 ? '' : 's'}
@@ -371,7 +418,7 @@ export default function SettingsView({
               className="cc-btn-secondary px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Trash2 className="w-3.5 h-3.5 text-[#f06e6b]" />
-              Clear Review Cache
+              {t(language, 'settings_clear_cache')}
             </button>
           </section>
         </div>
@@ -382,7 +429,9 @@ export default function SettingsView({
           <section className="glass-panel p-5 space-y-4">
             <div className="flex items-center gap-2.5">
               <User className="w-4 h-4 text-accent" />
-              <h2 className="font-heading text-sm font-extrabold text-white">Chess.com Profile</h2>
+              <h2 className="font-heading text-sm font-extrabold text-white">
+                {t(language, 'settings_profile')}
+              </h2>
             </div>
 
             <form onSubmit={handleProfileSubmit} className="flex flex-col sm:flex-row gap-2.5">
@@ -392,7 +441,7 @@ export default function SettingsView({
                   type="text"
                   value={username}
                   onChange={(e) => onUsernameChange(e.target.value)}
-                  placeholder="Enter Chess.com username"
+                  placeholder={t(language, 'settings_profile_placeholder')}
                   className="cc-btn-secondary w-full h-10 pl-9 pr-3 text-sm font-medium text-white placeholder:text-[#7f7c75] focus:outline-none focus-accent cursor-text"
                 />
               </div>
@@ -403,7 +452,7 @@ export default function SettingsView({
                 className="h-10 px-4 cc-btn-green text-white font-extrabold text-xs inline-flex items-center justify-center gap-2 cursor-pointer shrink-0 disabled:opacity-60"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loadingGames ? 'animate-spin' : ''}`} />
-                {loadingGames ? 'Syncing...' : 'Switch & Sync'}
+                {loadingGames ? t(language, 'welcome_loading') : t(language, 'settings_switch_sync')}
               </button>
             </form>
 
@@ -434,10 +483,12 @@ export default function SettingsView({
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <SlidersHorizontal className="w-4 h-4 text-accent" />
-                <h2 className="font-heading text-sm font-extrabold text-white">Analysis Depth</h2>
+                <h2 className="font-heading text-sm font-extrabold text-white">
+                  {t(language, 'settings_analysis_depth')}
+                </h2>
               </div>
               <span className="px-2.5 py-1 rounded-[5px] bg-accent-soft text-accent-light font-heading font-extrabold text-xs tabular-nums">
-                Depth {depth}
+                {t(language, 'lbl_depth')} {depth}
               </span>
             </div>
 
@@ -493,7 +544,7 @@ export default function SettingsView({
                 <Cpu className="w-4 h-4 text-accent" />
                 <div>
                   <h2 className="font-heading text-sm font-extrabold text-white">
-                    Stockfish Engine
+                    {t(language, 'settings_stockfish_engine')}
                   </h2>
                   <p className="text-xs text-[#9e9b93] mt-0.5">
                     Installed:{' '}
@@ -511,7 +562,7 @@ export default function SettingsView({
                 className="cc-btn-secondary px-3.5 py-2 font-bold text-xs inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${checking ? 'animate-spin' : ''}`} />
-                {checking ? 'Checking...' : 'Check for Updates'}
+                {checking ? t(language, 'settings_checking') : t(language, 'settings_check_updates')}
               </button>
             </div>
 
@@ -567,7 +618,7 @@ export default function SettingsView({
           <section className="glass-panel p-5 space-y-3.5">
             <div className="flex items-center gap-2 font-heading text-sm font-extrabold text-white">
               <Palette className="w-4 h-4 text-accent" />
-              Board Theme
+              {t(language, 'settings_board_theme')}
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {BOARD_THEMES.map((theme) => {
@@ -601,7 +652,7 @@ export default function SettingsView({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 font-heading text-sm font-extrabold text-white">
                 <ImageIcon className="w-4 h-4 text-accent" />
-                Background
+                {t(language, 'settings_background')}
               </div>
             </div>
 
@@ -669,7 +720,7 @@ export default function SettingsView({
 
             <div className="pt-2 border-t border-white/8 space-y-2">
               <div className="flex items-center justify-between text-[11px] text-[#9e9b93]">
-                <span>Panel Transparency (Darkness)</span>
+                <span>{t(language, 'settings_panel_transparency')}</span>
                 <span className="tabular-nums font-extrabold text-[#e6e4de] bg-white/[0.08] px-2 py-0.5 rounded-full">
                   {glassOpacity}%
                 </span>
@@ -686,7 +737,7 @@ export default function SettingsView({
 
             <div className="pt-2 border-t border-white/8 space-y-2.5">
               <div className="flex items-center justify-between text-[11px] text-[#9e9b93]">
-                <span>Accent Color</span>
+                <span>{t(language, 'settings_accent_color')}</span>
                 <span className="font-bold text-white capitalize">{accentColor}</span>
               </div>
               {/* Pure flat color bar — 6 clean tiles, checkmark on active */}
@@ -730,11 +781,11 @@ export default function SettingsView({
             style={{ filter: 'var(--logo-filter)' }}
           />
           <span>
-            <strong className="text-[#f0efe9] font-bold">Fishy</strong> — Built by Raunak
+            <strong className="text-[#f0efe9] font-bold">Fishy</strong> — {t(language, 'settings_built_by')}
           </span>
         </div>
         <span className="text-[11px] text-[#7f8691]">
-          Co-built with Antigravity · Powered by local Stockfish 19
+          {t(language, 'settings_footer_sub')}
         </span>
       </footer>
     </div>
