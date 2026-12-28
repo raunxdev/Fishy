@@ -28,6 +28,7 @@ import {
 import { playMoveSound } from '../sounds.js';
 import { getCachedReviewCount, clearCachedReviews } from '../reviewCache.js';
 import { LANGUAGES, t } from '../i18n.js';
+import { tPiece, tBoard, tBg } from '../themeI18n.js';
 import RangeSlider from './RangeSlider.jsx';
 
 const DEPTH_PRESETS = [
@@ -239,8 +240,8 @@ export default function SettingsView({
               <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9e9b93]">
                 {t(language, 'settings_live_preview')}
               </div>
-              <div className="font-heading text-lg font-extrabold text-white capitalize">
-                {pieceSet.charAt(0).toUpperCase() + pieceSet.slice(1)} · {activeTheme.label}
+              <div className="font-heading text-lg font-extrabold text-white leading-tight">
+                {tPiece(language, pieceSet, pieceSet)} · {tBoard(language, boardTheme, activeTheme.label)}
               </div>
               <p className="text-xs text-[#9e9b93] max-w-[260px]">
                 {t(language, 'settings_live_preview_desc')}
@@ -276,7 +277,7 @@ export default function SettingsView({
                       />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-bold truncate">{set.label}</div>
+                      <div className="text-xs font-bold truncate">{tPiece(language, set.id, set.label)}</div>
                       <div className="text-[10px] text-[#8c8982] truncate">{set.desc}</div>
                     </div>
                   </button>
@@ -406,8 +407,8 @@ export default function SettingsView({
                 {t(language, 'settings_local_data')}
               </div>
               <div className="text-[#9e9b93] mt-0.5 tabular-nums">
-                {savedCounts.reviews} summary · {idbCount} full cached review{idbCount === 1 ? '' : 's'} ·{' '}
-                {savedCounts.favs} favorite{savedCounts.favs === 1 ? '' : 's'}
+                {savedCounts.reviews} {t(language, 'data_summary')} · {idbCount} {t(language, 'data_cached_reviews')} ·{' '}
+                {savedCounts.favs} {t(language, 'data_favorites')}
               </div>
             </div>
             <button
@@ -592,11 +593,11 @@ export default function SettingsView({
                   <div className="text-xs">
                     <div className="font-bold text-white">
                       {updateInfo.upToDate
-                        ? "You're on the latest Stockfish release!"
-                        : `New version available: ${updateInfo.latestTag}`}
+                        ? t(language, 'upd_up_to_date')
+                        : `${t(language, 'upd_new_version')} ${updateInfo.latestTag}`}
                     </div>
                     <div className="text-[#9e9b93] mt-0.5">
-                      Latest on GitHub:{' '}
+                      {t(language, 'upd_latest_github')}{' '}
                       <strong className="text-[#e6e4de]">{updateInfo.latestTag}</strong>
                     </div>
                   </div>
@@ -609,7 +610,7 @@ export default function SettingsView({
                     rel="noreferrer"
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-accent-light hover:underline"
                   >
-                    View Release
+                    {t(language, 'upd_view_release')}
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 )}
@@ -643,7 +644,7 @@ export default function SettingsView({
                       <div style={{ backgroundColor: theme.dark }} />
                       <div style={{ backgroundColor: theme.light }} />
                     </div>
-                    <span className="text-xs font-bold truncate">{theme.label}</span>
+                    <span className="text-xs font-bold truncate">{tBoard(language, theme.id, theme.label)}</span>
                   </button>
                 );
               })}
@@ -677,7 +678,7 @@ export default function SettingsView({
                       className="w-8 h-8 rounded-[4px] bg-cover bg-center border border-white/15 shrink-0"
                       style={{ backgroundImage: bg.preview }}
                     />
-                    <span className="text-xs font-bold truncate">{bg.label}</span>
+                    <span className="text-xs font-bold truncate">{tBg(language, bg.id, bg.label)}</span>
                   </button>
                 );
               })}

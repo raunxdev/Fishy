@@ -20,6 +20,7 @@ import {
 import { formatTimeControl, formatOpeningName } from '../constants.js';
 import { getBoardTheme, getPieceExt, BACKGROUND_THEMES } from '../themes.js';
 import { t } from '../i18n.js';
+import { tPiece, tBoard, tBg } from '../themeI18n.js';
 import RatingChart from './RatingChart.jsx';
 import MiniBoard from './MiniBoard.jsx';
 import StatsTab from './StatsTab.jsx';
@@ -362,7 +363,7 @@ export default function GamesView({
               }}
               className="cc-btn-secondary px-4 py-1.5 text-[13px] font-bold cursor-pointer"
             >
-              Review
+              {t(lang, 'btn_review')}
             </button>
           )}
         </div>
@@ -471,7 +472,7 @@ export default function GamesView({
                   </div>
                   <div className="text-left">
                     <h2 className="font-heading text-[15px] font-extrabold text-white leading-tight">
-                      Paste PGN
+                      {t(lang, 'pgn_modal_title')}
                     </h2>
                     <p className="text-[11px] text-[#9e9b93] leading-tight mt-0.5">
                       Import any Chess.com or Lichess game for local Stockfish review
@@ -501,14 +502,14 @@ export default function GamesView({
                     onClick={() => setShowPgnModal(false)}
                     className="cc-btn-secondary px-4 py-2 text-xs font-bold cursor-pointer"
                   >
-                    Cancel
+                    {t(lang, 'btn_cancel')}
                   </button>
                   <button
                     type="submit"
                     disabled={!pgnInput.trim()}
                     className="cc-btn-green px-4 py-2 text-xs font-extrabold text-white cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                   >
-                    Review Game
+                    {t(lang, 'btn_review_game')}
                   </button>
                 </div>
               </form>
@@ -689,13 +690,13 @@ export default function GamesView({
               </div>
               <div className="mt-2 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="font-heading text-lg font-extrabold text-white capitalize leading-tight">
-                    {pieceSet.charAt(0).toUpperCase() + pieceSet.slice(1)} • {themeObj.label}
+                  <div className="font-heading text-lg font-extrabold text-white leading-tight">
+                    {tPiece(lang, pieceSet, pieceSet)} • {tBoard(lang, boardTheme, themeObj.label)}
                   </div>
                   <div className="text-[11.5px] font-semibold text-[#9e9b93] mt-0.5 truncate">
                     {bgTheme === 'custom'
                       ? t(lang, 'custom_label')
-                      : BACKGROUND_THEMES.find((b) => b.id === bgTheme)?.label || bgTheme}
+                      : tBg(lang, bgTheme, BACKGROUND_THEMES.find((b) => b.id === bgTheme)?.label || bgTheme)}
                   </div>
                 </div>
                 <div className="w-14 h-14 rounded-[5px] overflow-hidden grid grid-cols-2 grid-rows-2 border border-black/30 shrink-0">
@@ -807,7 +808,7 @@ export default function GamesView({
             {/* Left: "73 Games" + flat "Date: Latest First v" dropdown */}
             <div className="flex items-center gap-4 min-w-0">
               <span className="text-[12.5px] font-semibold text-[#b8b5ad] whitespace-nowrap tabular-nums">
-                {filteredGames.length} Games{totalPages > 1 ? ` · Page ${safePage}/${totalPages}` : ''}
+                {filteredGames.length} {t(lang, 'stats_games')}{totalPages > 1 ? ` · ${t(lang, 'page_label')} ${safePage}/${totalPages}` : ''}
               </span>
 
               <Dropdown
@@ -890,7 +891,7 @@ export default function GamesView({
                   <span className="text-center">Time</span>
                   <span>Players</span>
                   <span className="text-center">Result</span>
-                  <span className="text-center">Review</span>
+                  <span className="text-center">{t(lang, 'btn_review')}</span>
                   <span>Opening</span>
                   <span className="text-right">Date</span>
                   <span />
@@ -916,7 +917,7 @@ export default function GamesView({
           {totalPages > 1 && (
             <div className="px-4 py-3 glass-sub border-t border-white/8 flex items-center justify-between text-xs">
               <span className="text-[#9e9b93] tabular-nums">
-                Page {safePage} of {totalPages}
+                {t(lang, 'page_label')} {safePage} / {totalPages}
               </span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -949,6 +950,7 @@ export default function GamesView({
       {/* Slide-Over Search Games Drawer */}
       <SearchGamesDrawer
         open={showSearchDrawer}
+        lang={lang}
         onClose={() => setShowSearchDrawer(false)}
         draft={draftFilters}
         onChange={setDraftFilters}
@@ -1026,14 +1028,14 @@ export default function GamesView({
                     onClick={() => setShowPgnModal(false)}
                     className="cc-btn-secondary px-4 py-2 text-xs font-bold cursor-pointer"
                   >
-                    Cancel
+                    {t(lang, 'btn_cancel')}
                   </button>
                   <button
                     type="submit"
                     disabled={!pgnInput.trim()}
                     className="cc-btn-green px-4 py-2 text-xs font-extrabold text-white cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                   >
-                    Review Game
+                    {t(lang, 'btn_review_game')}
                   </button>
                 </div>
               </div>

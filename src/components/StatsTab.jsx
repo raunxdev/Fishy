@@ -522,9 +522,9 @@ export default function StatsTab({ games = [], player, reviewSummaries = {}, lan
       {/* Most Played Openings */}
       <div className="glass-panel overflow-hidden">
         <div className="px-4 py-3 glass-sub border-b border-white/8 flex items-center justify-between">
-          <h2 className="font-heading text-sm font-extrabold text-white">Most Played Openings</h2>
+          <h2 className="font-heading text-sm font-extrabold text-white">{t(lang, 'stats_top_openings')}</h2>
           <span className="text-xs text-[#9e9b93]">
-            {colorFilter === 'all' ? 'All colors' : colorFilter === 'w' ? 'As White' : 'As Black'}
+            {colorFilter === 'all' ? t(lang, 'stats_all_games') : colorFilter === 'w' ? t(lang, 'stats_white') : t(lang, 'stats_black')}
           </span>
         </div>
         {computed.topOpenings.length > 0 ? (

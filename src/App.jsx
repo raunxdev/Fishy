@@ -558,12 +558,8 @@ export default function App() {
         {status && status.engineAvailable === false && (
           <div className="mx-4 sm:mx-6 mt-4 rounded-[10px] bg-[#f7c631]/12 border border-[#f7c631]/40 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
             <div className="text-[#f3ead2] leading-snug">
-              <strong className="text-[#f7c631]">Stockfish not found.</strong>{' '}
-              Place the Stockfish 19 executable at{' '}
-              <code className="px-1.5 py-0.5 rounded bg-black/35 text-white font-mono text-[11px]">
-                bin/stockfish.exe
-              </code>{' '}
-              (or set <code className="px-1 py-0.5 rounded bg-black/35 text-white font-mono text-[11px]">STOCKFISH_PATH</code>) and restart Fishy to enable Game Review.
+              <strong className="text-[#f7c631]">{t(language, 'sf_missing_title')}</strong>{' '}
+              {t(language, 'sf_missing_desc')}
             </div>
             <a
               href="https://github.com/official-stockfish/Stockfish/releases"
@@ -571,7 +567,7 @@ export default function App() {
               rel="noreferrer"
               className="cc-btn-secondary px-3 py-1.5 font-bold text-[#f7c631] hover:text-white whitespace-nowrap self-start sm:self-auto"
             >
-              Download Stockfish →
+              {t(language, 'sf_download')}
             </a>
           </div>
         )}

@@ -10,6 +10,7 @@ import {
   LayoutGrid,
 } from 'lucide-react';
 import { formatOpeningName } from '../constants.js';
+import { t } from '../i18n.js';
 import Dropdown from './Dropdown.jsx';
 
 export const DEFAULT_ADVANCED_FILTERS = {
@@ -30,6 +31,7 @@ export const DEFAULT_ADVANCED_FILTERS = {
 
 export default function SearchGamesDrawer({
   open,
+  lang = 'en',
   onClose,
   draft,
   onChange,
@@ -79,12 +81,12 @@ export default function SearchGamesDrawer({
       <aside className="relative z-10 w-full max-w-[360px] h-full bg-[#161a22]/88 backdrop-blur-md border-l border-white/10 shadow-2xl flex flex-col">
         {/* Header */}
         <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between shrink-0">
-          <h2 className="font-heading text-lg font-extrabold text-white">Search Games</h2>
+          <h2 className="font-heading text-lg font-extrabold text-white">{t(lang, 'search_games')}</h2>
           <button
             type="button"
             onClick={onClose}
             className="p-1.5 rounded hover:bg-white/10 text-[#b8b5ad] hover:text-white cursor-pointer"
-            aria-label="Close Search"
+            aria-label={t(lang, 'search_close')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -132,7 +134,7 @@ export default function SearchGamesDrawer({
               value={draft.result}
               onChange={(v) => onChange({ ...draft, result: v })}
               options={[
-                { value: 'any', label: 'Any Result' },
+                { value: 'any', label: t(lang, 'search_any_result') },
                 { value: 'win', label: 'Won' },
                 { value: 'loss', label: 'Lost' },
                 { value: 'draw', label: 'Draw' },
@@ -156,7 +158,7 @@ export default function SearchGamesDrawer({
               value={draft.opening}
               onChange={(v) => onChange({ ...draft, opening: v })}
               options={[
-                { value: 'any', label: 'All Openings' },
+                { value: 'any', label: t(lang, 'search_all_openings') },
                 ...openings.map((op) => ({ value: op, label: op })),
               ]}
             />
@@ -270,7 +272,7 @@ export default function SearchGamesDrawer({
                     draft.favoritesOnly ? 'fill-[#ca3431] text-[#ca3431]' : 'text-[#b8b5ad]'
                   }`}
                 />
-                Favorite Games
+                {t(lang, 'search_fav_only')}
               </span>
               <span
                 className={`w-10 h-5 rounded-full relative transition-colors ${

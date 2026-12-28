@@ -1166,7 +1166,7 @@ export default function ReviewView({
                 type="button"
                 onClick={() => setMode(mode === 'review' ? 'summary' : 'summary')}
                 className="p-1.5 rounded hover:bg-white/10 text-[#b8b5ad] hover:text-white cursor-pointer"
-                title="Back to Summary"
+                title={t(lang, 'tip_back_summary')}
               >
                 <ArrowLeft className="w-4 h-4" />
               </button>
@@ -1175,8 +1175,8 @@ export default function ReviewView({
               type="button"
               onClick={toggleFavorite}
               className="p-1.5 rounded hover:bg-white/10 text-[#d6d3cb] hover:text-white cursor-pointer"
-              title={isFav ? 'Remove from Favorites' : 'Add to Favorites'}
-              aria-label="Add to Favorites"
+              title={isFav ? t(lang, 'tip_fav_rem') : t(lang, 'tip_fav_add')}
+              aria-label={t(lang, 'tip_fav_add')}
             >
               <Heart className={`w-4 h-4 ${isFav ? 'fill-[#ca3431] text-[#ca3431]' : ''}`} />
             </button>
@@ -1194,7 +1194,7 @@ export default function ReviewView({
                   type="button"
                   onClick={handleCopyFen}
                   className="p-1.5 rounded hover:bg-white/10 text-[#b8b5ad] hover:text-white cursor-pointer"
-                  title={copiedFen ? 'FEN copied!' : 'Copy current FEN'}
+                  title={copiedFen ? t(lang, 'tip_fen_copied') : t(lang, 'tip_copy_fen')}
                 >
                   {copiedFen ? <Check className="w-4 h-4 text-accent" /> : <Copy className="w-4 h-4" />}
                 </button>
@@ -1203,7 +1203,7 @@ export default function ReviewView({
                     type="button"
                     onClick={handleDownloadPgn}
                     className="p-1.5 rounded hover:bg-white/10 text-[#b8b5ad] hover:text-white cursor-pointer"
-                    title="Download PGN"
+                    title={t(lang, 'tip_download_pgn')}
                   >
                     <Download className="w-4 h-4" />
                   </button>
@@ -1220,7 +1220,7 @@ export default function ReviewView({
                 });
               }}
               className="p-1.5 rounded hover:bg-white/10 text-[#b8b5ad] hover:text-white cursor-pointer"
-              title={soundOn ? 'Mute sound' : 'Unmute sound'}
+              title={soundOn ? t(lang, 'tip_mute') : t(lang, 'tip_unmute')}
             >
               {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
             </button>
@@ -1228,7 +1228,7 @@ export default function ReviewView({
               type="button"
               onClick={() => setFlipped((v) => !v)}
               className="p-1.5 rounded hover:bg-white/10 text-[#b8b5ad] hover:text-white cursor-pointer"
-              title="Flip board"
+              title={t(lang, 'tip_flip')}
             >
               <RotateCcw className="w-4 h-4" />
             </button>
@@ -2017,7 +2017,7 @@ export default function ReviewView({
                 }}
                 disabled={currentPly === 0}
                 className="cc-ctrl-btn h-[48px] flex items-center justify-center cursor-pointer"
-                title="First move (Home)"
+                title={t(lang, 'tip_first_move')}
               >
                 <ChevronsLeft className="w-5 h-5 stroke-[2.6]" />
               </button>
@@ -2029,7 +2029,7 @@ export default function ReviewView({
                 }}
                 disabled={currentPly === 0}
                 className="cc-ctrl-btn h-[48px] flex items-center justify-center cursor-pointer"
-                title="Previous move (←)"
+                title={t(lang, 'tip_prev_move')}
               >
                 <ChevronLeft className="w-6 h-6 stroke-[2.8]" />
               </button>
@@ -2037,7 +2037,7 @@ export default function ReviewView({
                 type="button"
                 onClick={() => setIsPlaying((v) => !v)}
                 className="cc-ctrl-btn h-[48px] flex items-center justify-center cursor-pointer"
-                title="Play / Pause (Space)"
+                title={t(lang, 'tip_play_pause')}
               >
                 {isPlaying ? (
                   <Pause className="w-5 h-5 fill-current" />
@@ -2053,7 +2053,7 @@ export default function ReviewView({
                 }}
                 disabled={currentPly >= totalPlies}
                 className="cc-ctrl-btn h-[48px] flex items-center justify-center cursor-pointer"
-                title="Next move (→)"
+                title={t(lang, 'tip_next_move')}
               >
                 <ChevronRight className="w-6 h-6 stroke-[2.8]" />
               </button>
@@ -2065,7 +2065,7 @@ export default function ReviewView({
                 }}
                 disabled={currentPly >= totalPlies}
                 className="cc-ctrl-btn h-[48px] flex items-center justify-center cursor-pointer"
-                title="Last move (End)"
+                title={t(lang, 'tip_last_move')}
               >
                 <ChevronsRight className="w-5 h-5 stroke-[2.6]" />
               </button>
