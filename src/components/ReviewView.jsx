@@ -43,6 +43,48 @@ import { findOpeningName } from '../openings.js';
 import { analyzeMoveBrowser, analyzeLinesBrowser } from '../engine/browserApi.js';
 import { t, tClass, formatCoachMoveTitle, localizeCoachComment, getSummaryCoachLineLocalized } from '../i18n.js';
 
+function CoachScrollBox({ children, resetKey }) {
+  const ref = useRef(null);
+  const [canScrollMore, setCanScrollMore] = useState(false);
+
+  const checkOverflow = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    setCanScrollMore(el.scrollHeight - el.scrollTop - el.clientHeight > 2);
+  }, []);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.scrollTop = 0;
+    const raf = requestAnimationFrame(checkOverflow);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(checkOverflow) : null;
+    if (ro) ro.observe(el);
+    return () => {
+      cancelAnimationFrame(raf);
+      if (ro) ro.disconnect();
+    };
+  }, [resetKey, checkOverflow]);
+
+  return (
+    <>
+      <div
+        ref={ref}
+        onScroll={checkOverflow}
+        className="flex-1 min-h-0 overflow-y-auto no-scrollbar pb-1"
+      >
+        {children}
+      </div>
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-x-0 bottom-0 h-7 rounded-b-[12px] bg-gradient-to-t from-white via-white/85 to-transparent transition-opacity duration-150 ${
+          canScrollMore ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
+    </>
+  );
+}
+
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const PIECE_CODES = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'];
 
@@ -1701,7 +1743,9 @@ export default function ReviewView({
                 </div>
                 <div className="relative flex-1 bg-white text-[#262421] rounded-[12px] px-3.5 py-2.5 shadow-md min-w-0 h-[96px] flex flex-col justify-start">
                   <SpeechBubbleTail />
-                  <div className="overflow-y-auto pr-1">
+                  <CoachScrollBox
+                    resetKey={`${activeMove?.ply ?? 'start'}|${exploreFen ?? ''}|${exploreAnalysis?.san ?? ''}|${retryState?.status ?? ''}`}
+                  >
                   {retryState ? (
                     <div className="space-y-1">
                       <div className="flex items-center justify-between gap-2">
@@ -1873,7 +1917,7 @@ export default function ReviewView({
                       {t(lang, 'lbl_starting_pos')}
                     </p>
                   )}
-                  </div>
+                  </CoachScrollBox>
                 </div>
               </div>
 

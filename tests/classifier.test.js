@@ -124,3 +124,41 @@ test('findOpeningName resolves deepest ECO opening match', () => {
   );
   assert.equal(findOpeningName([]), null);
 });
+
+test('classifyMove explains why a good move works and why a blunder fails', () => {
+  // Knight fork: Nc7+ forks Black king on e8 and Black rook on a8
+  const forkBefore = new Chess('r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1');
+  const forkAfter = new Chess('r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1');
+  forkAfter.move('Nc7+');
+  const forkRes = classifyMove({
+    moveIndex: 20,
+    moveHistorySan: [],
+    color: 'w',
+    uci: 'd5c7',
+    san: 'Nc7+',
+    before: { cp: 500, mate: null, bestMove: 'd5c7', pv: ['d5c7', 'e8d8', 'c7a8'], lines: [{ cp: 500 }, { cp: 50 }] },
+    after: { cp: 500, mate: null, bestMove: 'e8d8', pv: ['e8d8', 'c7a8'], lines: [] },
+    chessBefore: forkBefore,
+    chessAfter: forkAfter,
+  });
+  assert.match(forkRes.comment, /fork|rook/i);
+
+  // Blunder leaving White queen hanging to Black rook
+  const hangBefore = new Chess('3r4/4k3/8/8/8/3Q4/8/4K3 w - - 0 1');
+  const hangAfterWrong = new Chess('3r4/4k3/8/8/8/3Q4/8/4K3 w - - 0 1');
+  hangAfterWrong.move('Qd6+');
+  const blunderRes = classifyMove({
+    moveIndex: 24,
+    moveHistorySan: [],
+    color: 'w',
+    uci: 'd3d6',
+    san: 'Qd6+',
+    before: { cp: 400, mate: null, bestMove: 'd3e4', pv: ['d3e4'], lines: [] },
+    after: { cp: -500, mate: null, bestMove: 'd8d6', pv: ['d8d6'], lines: [] },
+    chessBefore: hangBefore,
+    chessAfter: hangAfterWrong,
+  });
+  assert.equal(blunderRes.classification, 'blunder');
+  assert.match(blunderRes.comment, /Rxd6|vulnerable/i);
+  assert.match(blunderRes.comment, /moving your queen to e4/i);
+});

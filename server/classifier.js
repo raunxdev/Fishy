@@ -144,6 +144,266 @@ function describeMovePlain(chessBefore, uciMove) {
   }
 }
 
+const CENTER_SQUARES = new Set(['d4', 'd5', 'e4', 'e5']);
+
+function getCheapestAttackerValue(chess, sq, attackerColor) {
+  const atkSquares = chess.attackers(sq, attackerColor);
+  if (!atkSquares.length) return null;
+  let minVal = Infinity;
+  for (const aSq of atkSquares) {
+    const p = chess.get(aSq);
+    if (p) {
+      const v = p.type === 'k' ? 100 : PIECE_VALUE[p.type] || 1;
+      if (v < minVal) minVal = v;
+    }
+  }
+  return minVal === Infinity ? null : minVal;
+}
+
+function isPieceHanging(chess, sq, pieceColor) {
+  const piece = chess.get(sq);
+  if (!piece || piece.color !== pieceColor || piece.type === 'k') return false;
+  const oppColor = pieceColor === 'w' ? 'b' : 'w';
+  const cheapestAtk = getCheapestAttackerValue(chess, sq, oppColor);
+  if (cheapestAtk === null) return false;
+  const defenders = chess.attackers(sq, pieceColor);
+  if (!defenders.length) return true;
+  return cheapestAtk < (PIECE_VALUE[piece.type] || 1);
+}
+
+function getFileHasOwnPawn(chess, fileChar, color) {
+  const board = chess.board();
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const sq = board[r][c];
+      if (sq && sq.type === 'p' && sq.color === color && sq.square[0] === fileChar) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function getForkOrAttackTargets(chessAfter, move, color) {
+  const oppColor = color === 'w' ? 'b' : 'w';
+  const moverVal = PIECE_VALUE[move.promotion || move.piece] || 1;
+  const targets = [];
+
+  for (const row of chessAfter.board()) {
+    for (const sq of row) {
+      if (!sq || sq.color !== oppColor) continue;
+      const attackers = chessAfter.attackers(sq.square, color);
+      if (!attackers.includes(move.to)) continue;
+      if (sq.type === 'k') {
+        targets.push({ square: sq.square, type: 'k', value: 100, undefended: false });
+        continue;
+      }
+      const val = PIECE_VALUE[sq.type] || 1;
+      const undefended = chessAfter.attackers(sq.square, oppColor).length === 0;
+      if (val >= 3 && (undefended || val > moverVal || val >= 5)) {
+        targets.push({ square: sq.square, type: sq.type, value: val, undefended });
+      }
+    }
+  }
+  return targets.sort((a, b) => b.value - a.value);
+}
+
+function getMoveReasonClause(chessBefore, uciMove, evalObj, color, moveIndex = 0) {
+  if (!uciMove || uciMove.length < 4) return null;
+  try {
+    const ch = new Chess(chessBefore.fen());
+    const move = ch.move({
+      from: uciMove.slice(0, 2),
+      to: uciMove.slice(2, 4),
+      promotion: uciMove[4] || undefined,
+    });
+    if (!move) return null;
+
+    const oppColor = color === 'w' ? 'b' : 'w';
+    const sign = color === 'w' ? 1 : -1;
+    const parts = [];
+
+    if (ch.isCheckmate()) {
+      return 'it delivers checkmate immediately';
+    }
+
+    if (evalObj?.mate !== null && evalObj?.mate !== undefined && evalObj.mate * sign > 0) {
+      const m = Math.abs(evalObj.mate);
+      parts.push(`it sets up a forced checkmate in ${m}`);
+    }
+
+    const targets = getForkOrAttackTargets(ch, move, color);
+    const valuableNonKing = targets.filter((t) => t.type !== 'k');
+    const checksKing = ch.isCheck();
+
+    // Fork / double attack
+    if (checksKing && valuableNonKing.some((t) => t.undefended || t.value >= 5)) {
+      const top = valuableNonKing[0];
+      parts.push(`it forks their king and ${PIECE_NAME[top.type]} on ${top.square}`);
+    } else if (valuableNonKing.length >= 2) {
+      const [t1, t2] = valuableNonKing;
+      parts.push(`it attacks both their ${PIECE_NAME[t1.type]} on ${t1.square} and ${PIECE_NAME[t2.type]} on ${t2.square}`);
+    }
+
+    // Castling
+    if (move.san === 'O-O' || move.san === 'O-O-O') {
+      parts.push('it gets your king to safety and brings your rook into the game');
+    }
+
+    // Promotion
+    if (move.promotion) {
+      parts.push(`it promotes your pawn into a ${PIECE_NAME[move.promotion] || 'queen'}`);
+    }
+
+    // Capture reasoning
+    if (move.captured && parts.length < 2) {
+      const capVal = PIECE_VALUE[move.captured] || 1;
+      const moverVal = PIECE_VALUE[move.piece] || 1;
+      const wasUndefended = chessBefore.attackers(move.to, oppColor).length === 0;
+      const capName = PIECE_NAME[move.captured] || 'piece';
+
+      if (capVal > moverVal && capVal >= 5) {
+        parts.push(`it wins the exchange by taking their ${capName}`);
+      } else if (capVal > moverVal) {
+        parts.push(`it wins material by capturing their ${capName}`);
+      } else if (wasUndefended && capVal >= 3) {
+        parts.push(`it captures their undefended ${capName} on ${move.to}`);
+      } else if (wasUndefended && capVal === 1) {
+        parts.push(`it picks up a free pawn on ${move.to}`);
+      }
+    }
+
+    // Saving a hanging piece
+    if (parts.length < 2 && move.piece !== 'p' && move.piece !== 'k') {
+      const wasHanging = isPieceHanging(chessBefore, move.from, color);
+      const nowSafe = !isPieceHanging(ch, move.to, color);
+      if (wasHanging && nowSafe) {
+        parts.push(`it saves your ${PIECE_NAME[move.piece]} from being captured`);
+      }
+    }
+
+    // Attacking a major or undefended piece
+    if (parts.length === 0 && valuableNonKing.length === 1) {
+      const t = valuableNonKing[0];
+      const tName = PIECE_NAME[t.type];
+      if (t.undefended) {
+        parts.push(`it threatens their undefended ${tName} on ${t.square}`);
+      } else {
+        parts.push(`it puts pressure on their ${tName} on ${t.square}`);
+      }
+    }
+
+    // Check with tempo
+    if (parts.length === 0 && checksKing) {
+      parts.push('it puts the enemy king in check and forces a response');
+    }
+
+    // Rook on open file
+    if (parts.length === 0 && move.piece === 'r') {
+      const fileChar = move.to[0];
+      if (!getFileHasOwnPawn(ch, fileChar, color)) {
+        const oppHasPawn = getFileHasOwnPawn(ch, fileChar, oppColor);
+        parts.push(
+          oppHasPawn
+            ? `it puts your rook on the semi-open ${fileChar}-file to pressure their position`
+            : `it controls the open ${fileChar}-file with your rook`
+        );
+      }
+    }
+
+    // Opening / early middlegame development
+    if (parts.length === 0 && moveIndex < 24 && (move.piece === 'n' || move.piece === 'b')) {
+      const startRank = color === 'w' ? '1' : '8';
+      if (move.from[1] === startRank) {
+        parts.push(`it develops your ${PIECE_NAME[move.piece]} to an active square`);
+      }
+    }
+
+    // Center control
+    if (parts.length === 0 && CENTER_SQUARES.has(move.to)) {
+      parts.push(`it claims important control over the center on ${move.to}`);
+    }
+
+    // Passed / advanced pawn push
+    if (parts.length === 0 && move.piece === 'p') {
+      const rank = Number(move.to[1]);
+      if ((color === 'w' && rank >= 6) || (color === 'b' && rank <= 3)) {
+        parts.push(`it advances your pawn closer to promotion`);
+      }
+    }
+
+    if (parts.length === 0 && move.captured) {
+      parts.push(`it trades off their ${PIECE_NAME[move.captured]} to simplify the position`);
+    }
+
+    if (!parts.length) return null;
+    return parts.slice(0, 2).join(' and ');
+  } catch {
+    return null;
+  }
+}
+
+function getConsequenceClause(chessAfter, afterEval, color) {
+  const oppColor = color === 'w' ? 'b' : 'w';
+  const sign = color === 'w' ? 1 : -1;
+
+  if (afterEval?.mate !== null && afterEval?.mate !== undefined && afterEval.mate * sign < 0) {
+    const m = Math.abs(afterEval.mate);
+    return `allows your opponent to force checkmate in ${m}`;
+  }
+
+  const replyUci = afterEval?.bestMove || afterEval?.pv?.[0];
+  if (!replyUci || replyUci.length < 4) return null;
+
+  try {
+    const ch = new Chess(chessAfter.fen());
+    const reply = ch.move({
+      from: replyUci.slice(0, 2),
+      to: replyUci.slice(2, 4),
+      promotion: replyUci[4] || undefined,
+    });
+    if (!reply) return null;
+
+    if (ch.isCheckmate()) {
+      return `allows immediate checkmate with ${reply.san}`;
+    }
+
+    const targets = getForkOrAttackTargets(ch, reply, oppColor);
+    const nonKing = targets.filter((t) => t.type !== 'k');
+    if (ch.isCheck() && nonKing.some((t) => t.undefended || t.value >= 5)) {
+      return `walks into a fork with ${reply.san}, hitting your king and ${PIECE_NAME[nonKing[0].type]}`;
+    }
+    if (nonKing.length >= 2) {
+      return `allows a double attack with ${reply.san} against your ${PIECE_NAME[nonKing[0].type]} and ${PIECE_NAME[nonKing[1].type]}`;
+    }
+
+    if (reply.captured) {
+      const capVal = PIECE_VALUE[reply.captured] || 1;
+      const capName = PIECE_NAME[reply.captured] || 'piece';
+      const replyVal = PIECE_VALUE[reply.piece] || 1;
+      const wasHanging = isPieceHanging(chessAfter, reply.to, color);
+      if (capVal >= 3 && (wasHanging || capVal > replyVal)) {
+        return `leaves your ${capName} on ${reply.to} vulnerable to ${reply.san}`;
+      }
+      if (capVal === 1 && wasHanging) {
+        return `drops a pawn to ${reply.san}`;
+      }
+    }
+
+    if (reply.promotion) {
+      return `lets your opponent promote with ${reply.san}`;
+    }
+
+    if (ch.isCheck()) {
+      return `exposes your king to ${reply.san} with tempo`;
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export function classifyMove({
   moveIndex,
   moveHistorySan,
@@ -175,6 +435,9 @@ export function classifyMove({
   const pvSan = pvToSan(chessBefore.fen(), before.pv || [], 5);
   const playedPlain = describeMovePlain(chessBefore, uci);
   const bestPlain = describeMovePlain(chessBefore, before.bestMove);
+  const playedReason = getMoveReasonClause(chessBefore, uci, after, color, moveIndex);
+  const bestReason = getMoveReasonClause(chessBefore, before.bestMove, before, color, moveIndex);
+  const consequence = getConsequenceClause(chessAfter, after, color);
 
   const line1 = before.lines?.[0];
   const line2 = before.lines?.[1];
@@ -190,11 +453,12 @@ export function classifyMove({
   // Check for Book move
   const prefix = moveHistorySan.slice(0, moveIndex + 1).join(' ');
   if (moveIndex < 10 && BOOK_PREFIXES.has(prefix) && winLoss < 8) {
+    const why = playedReason ? ` ${playedReason[0].toUpperCase() + playedReason.slice(1)}.` : '';
     return {
       classification: 'book',
       winLoss,
       accuracy: 100,
-      comment: `Nice opening! ${playedPlain[0].toUpperCase() + playedPlain.slice(1)} is a classic theory move.`,
+      comment: `Nice opening! ${playedPlain[0].toUpperCase() + playedPlain.slice(1)} is a classic theory move.${why}`,
       bestMove: before.bestMove,
       bestSan,
       pvSan,
@@ -239,11 +503,12 @@ export function classifyMove({
   const hadMate = mateBefore !== null && mateBefore * sign > 0;
   const keptMate = mateAfter !== null && mateAfter * sign > 0;
   if (hadMate && !keptMate) {
+    const m = Math.abs(mateBefore);
     return {
       classification: 'miss',
       winLoss,
       accuracy: accuracyFromLoss(winLoss),
-      comment: `You had a forced checkmate here! Instead, ${bestPlain} would have finished the game right away.`,
+      comment: `You had a forced checkmate in ${m} here! Instead, ${bestPlain} would have finished the game because ${bestReason || 'it leads directly to mate'}.`,
       bestMove: before.bestMove,
       bestSan,
       pvSan,
@@ -263,11 +528,12 @@ export function classifyMove({
     gapToSecond >= 8;
 
   if (looksBrilliant) {
+    const why = playedReason ? ` because ${playedReason}` : '';
     return {
       classification: 'brilliant',
       winLoss: 0,
       accuracy: 100,
-      comment: `Brilliant sacrifice! ${playedPlain[0].toUpperCase() + playedPlain.slice(1)} looks risky, but it actually gives you a great position.`,
+      comment: `Brilliant sacrifice! ${playedPlain[0].toUpperCase() + playedPlain.slice(1)} gives up material, but it works${why} and leaves you with a strong attack.`,
       bestMove: before.bestMove,
       bestSan,
       pvSan,
@@ -276,11 +542,12 @@ export function classifyMove({
 
   // Great: only strong move in the position
   if ((isTopMove || winLoss <= 1.2) && gapToSecond >= 12 && moveIndex >= 6) {
+    const why = playedReason ? ` because ${playedReason}` : '';
     return {
       classification: 'great',
       winLoss: Math.min(winLoss, 1.2),
       accuracy: 100,
-      comment: `Great find! ${playedPlain[0].toUpperCase() + playedPlain.slice(1)} was the only move that keeps everything under control.`,
+      comment: `Great find! ${playedPlain[0].toUpperCase() + playedPlain.slice(1)} was the only move that keeps everything under control${why}.`,
       bestMove: before.bestMove,
       bestSan,
       pvSan,
@@ -289,11 +556,12 @@ export function classifyMove({
 
   // Best move
   if (isTopMove || winLoss <= 1.5) {
+    const why = playedReason ? ` because ${playedReason}` : ' — it keeps maximum pressure and improves your position';
     return {
       classification: 'best',
       winLoss,
       accuracy: accuracyFromLoss(winLoss),
-      comment: `Best move! ${playedPlain[0].toUpperCase() + playedPlain.slice(1)} is the strongest choice here.`,
+      comment: `Best move! ${playedPlain[0].toUpperCase() + playedPlain.slice(1)} is the strongest choice here${why}.`,
       bestMove: before.bestMove,
       bestSan,
       pvSan,
@@ -302,11 +570,13 @@ export function classifyMove({
 
   // Standard win%-loss thresholds
   if (winLoss <= 4) {
+    const whyPlayed = playedReason ? ` because ${playedReason}` : '';
+    const whyBest = bestReason ? ` (${bestReason})` : '';
     return {
       classification: 'excellent',
       winLoss,
       accuracy: accuracyFromLoss(winLoss),
-      comment: `Very solid move! You could also consider ${bestPlain} for a tiny bit more pressure.`,
+      comment: `Very solid move${whyPlayed}! You could also consider ${bestPlain}${whyBest} for a tiny bit more pressure.`,
       bestMove: before.bestMove,
       bestSan,
       pvSan,
@@ -314,11 +584,13 @@ export function classifyMove({
   }
 
   if (winLoss <= 8) {
+    const whyPlayed = playedReason ? ` — ${playedReason}` : '';
+    const whyBest = bestReason ? ` because ${bestReason}` : '';
     return {
       classification: 'good',
       winLoss,
       accuracy: accuracyFromLoss(winLoss),
-      comment: `That's a playable move, though ${bestPlain} was slightly stronger.`,
+      comment: `A playable move${whyPlayed}. Still, ${bestPlain} was slightly stronger${whyBest}.`,
       bestMove: before.bestMove,
       bestSan,
       pvSan,
@@ -326,11 +598,13 @@ export function classifyMove({
   }
 
   if (winLoss <= 15) {
+    const issue = consequence ? `This ${consequence}. ` : 'This gives your opponent a little more breathing room. ';
+    const whyBest = bestReason ? ` because ${bestReason}` : ' to keep things tighter';
     return {
       classification: 'inaccuracy',
       winLoss,
       accuracy: accuracyFromLoss(winLoss),
-      comment: `Small slip — this gives your opponent a little more breathing room. ${bestPlain[0].toUpperCase() + bestPlain.slice(1)} would keep things tighter.`,
+      comment: `Small slip — ${issue}Instead, ${bestPlain} was better${whyBest}.`,
       bestMove: before.bestMove,
       bestSan,
       pvSan,
@@ -338,11 +612,13 @@ export function classifyMove({
   }
 
   if (winLoss <= 25) {
+    const issue = consequence ? `This ${consequence}. ` : 'That lets your opponent take the initiative. ';
+    const whyBest = bestReason ? ` because ${bestReason}` : '';
     return {
       classification: 'mistake',
       winLoss,
       accuracy: accuracyFromLoss(winLoss),
-      comment: `Oops, that lets your opponent take the initiative. A better idea was ${bestPlain} (follow the green arrow on the board).`,
+      comment: `Mistake — ${issue}You should have tried ${bestPlain}${whyBest}.`,
       bestMove: before.bestMove,
       bestSan,
       pvSan,
@@ -351,11 +627,13 @@ export function classifyMove({
 
   // Huge swing into forced mate or big drop
   if (mateAfter !== null && mateAfter * sign < 0) {
+    const m = Math.abs(mateAfter);
+    const whyBest = bestReason ? ` because ${bestReason}` : ' to defend the mate threat';
     return {
       classification: 'blunder',
       winLoss,
       accuracy: accuracyFromLoss(winLoss),
-      comment: `Watch out — this allows your opponent to force checkmate! ${bestPlain[0].toUpperCase() + bestPlain.slice(1)} was needed to defend.`,
+      comment: `Watch out — this allows forced checkmate in ${m}! ${bestPlain[0].toUpperCase() + bestPlain.slice(1)} was needed${whyBest}.`,
       bestMove: before.bestMove,
       bestSan,
       pvSan,
@@ -364,22 +642,26 @@ export function classifyMove({
 
   // Distinguish "Miss" (opponent had given you a big edge and you let it slip back to roughly equal)
   if (movingEvalBefore >= 200 && Math.abs(movingEvalAfter) <= 120) {
+    const issue = consequence ? `This ${consequence}. ` : 'You let a winning advantage slip. ';
+    const whyBest = bestReason ? ` because ${bestReason}` : ' to keep the pressure on';
     return {
       classification: 'miss',
       winLoss,
       accuracy: accuracyFromLoss(winLoss),
-      comment: `Missed chance! You had a real advantage here — ${bestPlain} would have kept the pressure on.`,
+      comment: `Missed chance! ${issue}${bestPlain[0].toUpperCase() + bestPlain.slice(1)} would have kept your advantage${whyBest}.`,
       bestMove: before.bestMove,
       bestSan,
       pvSan,
     };
   }
 
+  const issue = consequence ? `This ${consequence}. ` : 'This hurts your position badly. ';
+  const whyBest = bestReason ? ` because ${bestReason}` : ' to stay safe';
   return {
     classification: 'blunder',
     winLoss,
     accuracy: accuracyFromLoss(winLoss),
-    comment: `Big swing! This hurts your position badly. ${bestPlain[0].toUpperCase() + bestPlain.slice(1)} was the best way to stay safe (check the green arrow).`,
+    comment: `Blunder — ${issue}${bestPlain[0].toUpperCase() + bestPlain.slice(1)} was the best way to play${whyBest}.`,
     bestMove: before.bestMove,
     bestSan,
     pvSan,

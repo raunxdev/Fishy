@@ -202,6 +202,15 @@ input:focus-visible {
   }
 }
 
+/* Hide scrollbar completely while keeping smooth wheel/touch scrolling */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Clean subtle scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
