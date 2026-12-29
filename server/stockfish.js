@@ -28,7 +28,13 @@ export function findStockfishPath() {
     const stack = [enginesDir];
     while (stack.length) {
       const dir = stack.pop();
-      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      let entries = [];
+      try {
+        entries = fs.readdirSync(dir, { withFileTypes: true });
+      } catch {
+        continue;
+      }
+      for (const entry of entries) {
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) stack.push(full);
         else if (/stockfish.*\.exe$/i.test(entry.name)) return full;
@@ -43,52 +49,81 @@ export class StockfishEngine {
   constructor(binaryPath) {
     this.binaryPath = binaryPath;
     this.proc = null;
+    this.startPromise = null;
     this.buffer = '';
     this.listeners = [];
+    this.rejectors = new Set();
     this.engineName = 'Stockfish';
     this.ready = false;
     this.multiPV = 2;
   }
 
+  _rejectAll(err) {
+    for (const reject of [...this.rejectors]) {
+      reject(err);
+    }
+    this.rejectors.clear();
+    this.listeners = [];
+  }
+
   async start() {
-    if (this.proc) return;
-    this.proc = spawn(this.binaryPath, [], {
-      stdio: ['pipe', 'pipe', 'pipe'],
-      windowsHide: true,
-    });
+    if (this.proc && this.ready) return;
+    if (this.startPromise) return this.startPromise;
 
-    this.proc.stdout.setEncoding('utf8');
-    this.proc.stdout.on('data', (chunk) => {
-      this.buffer += chunk;
-      const lines = this.buffer.split(/\r?\n/);
-      this.buffer = lines.pop() || '';
-      for (const line of lines) {
-        if (!line.trim()) continue;
-        for (const fn of [...this.listeners]) {
-          fn(line.trim());
+    this.startPromise = (async () => {
+      const proc = spawn(this.binaryPath, [], {
+        stdio: ['pipe', 'pipe', 'pipe'],
+        windowsHide: true,
+      });
+      this.proc = proc;
+
+      proc.stdout.setEncoding('utf8');
+      proc.stdout.on('data', (chunk) => {
+        this.buffer += chunk;
+        const lines = this.buffer.split(/\r?\n/);
+        this.buffer = lines.pop() || '';
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          for (const fn of [...this.listeners]) {
+            fn(line.trim());
+          }
         }
-      }
+      });
+
+      // Drain stderr so the OS pipe buffer never fills and deadlocks Stockfish
+      proc.stderr.on('data', () => {});
+
+      proc.on('error', (err) => {
+        this.proc = null;
+        this.ready = false;
+        this._rejectAll(err || new Error('Stockfish process error.'));
+      });
+
+      proc.on('exit', (code) => {
+        this.proc = null;
+        this.ready = false;
+        this._rejectAll(new Error(`Stockfish exited unexpectedly (code ${code ?? 'unknown'}).`));
+      });
+
+      await this.sendAndWait('uci', (line) => {
+        if (line.startsWith('id name ')) {
+          this.engineName = line.slice(8).trim();
+        }
+        return line === 'uciok';
+      });
+
+      const threads = Math.max(1, Math.min(4, Math.floor(os.cpus().length / 2) || 1));
+      this.send(`setoption name Threads value ${threads}`);
+      this.send('setoption name Hash value 128');
+      this.send('setoption name MultiPV value 2');
+
+      await this.sendAndWait('isready', (line) => line === 'readyok');
+      this.ready = true;
+    })().finally(() => {
+      this.startPromise = null;
     });
 
-    this.proc.on('exit', () => {
-      this.proc = null;
-      this.ready = false;
-    });
-
-    await this.sendAndWait('uci', (line) => {
-      if (line.startsWith('id name ')) {
-        this.engineName = line.slice(8).trim();
-      }
-      return line === 'uciok';
-    });
-
-    const threads = Math.max(1, Math.min(4, Math.floor(os.cpus().length / 2) || 1));
-    this.send(`setoption name Threads value ${threads}`);
-    this.send('setoption name Hash value 128');
-    this.send('setoption name MultiPV value 2');
-
-    await this.sendAndWait('isready', (line) => line === 'readyok');
-    this.ready = true;
+    return this.startPromise;
   }
 
   send(cmd) {
@@ -99,19 +134,29 @@ export class StockfishEngine {
 
   sendAndWait(cmd, predicate, timeoutMs = 30000) {
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
+      const cleanup = () => {
+        clearTimeout(timer);
         this.listeners = this.listeners.filter((l) => l !== onLine);
-        reject(new Error(`Stockfish timeout waiting for response to: ${cmd}`));
+        this.rejectors.delete(onFail);
+      };
+
+      const onFail = (err) => {
+        cleanup();
+        reject(err);
+      };
+
+      const timer = setTimeout(() => {
+        onFail(new Error(`Stockfish timeout waiting for response to: ${cmd}`));
       }, timeoutMs);
 
       const onLine = (line) => {
         if (predicate(line)) {
-          clearTimeout(timer);
-          this.listeners = this.listeners.filter((l) => l !== onLine);
+          cleanup();
           resolve(line);
         }
       };
 
+      this.rejectors.add(onFail);
       this.listeners.push(onLine);
       this.send(cmd);
     });
@@ -145,15 +190,37 @@ export class StockfishEngine {
     let bestMove = null;
     let timedOut = false;
     await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        timedOut = true;
+      let drainTimer = null;
+
+      const cleanup = () => {
+        clearTimeout(timer);
+        clearTimeout(drainTimer);
         this.listeners = this.listeners.filter((l) => l !== onLine);
-        this.send('stop');
-        if (pvs.size === 0) {
+        this.rejectors.delete(onFail);
+      };
+
+      const onFail = (err) => {
+        cleanup();
+        reject(err);
+      };
+
+      const finish = () => {
+        cleanup();
+        if (timedOut && pvs.size === 0 && !bestMove) {
           reject(new Error(`Stockfish timed out analyzing position at depth ${depth}.`));
         } else {
           resolve();
         }
+      };
+
+      const timer = setTimeout(() => {
+        timedOut = true;
+        this.send('stop');
+        // Wait briefly for `bestmove` so stale output never leaks into the next position
+        drainTimer = setTimeout(() => {
+          this.stop();
+          finish();
+        }, 2000);
       }, 20000);
 
       const onLine = (line) => {
@@ -188,12 +255,11 @@ export class StockfishEngine {
         } else if (line.startsWith('bestmove ')) {
           const parts = line.split(/\s+/);
           bestMove = parts[1] && parts[1] !== '(none)' ? parts[1] : null;
-          clearTimeout(timer);
-          this.listeners = this.listeners.filter((l) => l !== onLine);
-          resolve();
+          finish();
         }
       };
 
+      this.rejectors.add(onFail);
       this.listeners.push(onLine);
       this.send(`go depth ${depth}`);
     });

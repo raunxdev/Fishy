@@ -26,12 +26,21 @@ class BrowserStockfishWorker {
   constructor() {
     this.worker = null;
     this.listeners = [];
+    this.rejectors = new Set();
     this.ready = false;
     this.engineName = 'Stockfish 19 (WASM)';
     this.multiPV = 2;
     this.lock = Promise.resolve();
     this.fenEvalCache = new Map();
     this.fenLinesCache = new Map();
+  }
+
+  _rejectAll(err) {
+    for (const reject of [...this.rejectors]) {
+      reject(err);
+    }
+    this.rejectors.clear();
+    this.listeners = [];
   }
 
   async start(attempt = 1) {
@@ -48,10 +57,14 @@ class BrowserStockfishWorker {
     let workerInitReject = null;
     this.worker.onerror = (err) => {
       const msg = err?.message || 'Failed to load Stockfish WASM worker';
+      this.ready = false;
+      this.worker?.terminate();
+      this.worker = null;
       if (workerInitReject) {
         workerInitReject(new Error(msg));
         workerInitReject = null;
       }
+      this._rejectAll(new Error(msg));
     };
 
     this.worker.onmessage = (e) => {
@@ -171,15 +184,39 @@ class BrowserStockfishWorker {
     let bestMove = null;
     let timedOut = false;
     await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        timedOut = true;
+      let drainTimer = null;
+
+      const cleanup = () => {
+        clearTimeout(timer);
+        clearTimeout(drainTimer);
         this.listeners = this.listeners.filter((l) => l !== onLine);
-        this.send('stop');
-        if (pvs.size === 0) {
+        this.rejectors.delete(onFail);
+      };
+
+      const onFail = (err) => {
+        cleanup();
+        reject(err);
+      };
+
+      const finish = () => {
+        cleanup();
+        if (timedOut && pvs.size === 0 && !bestMove) {
           reject(new Error(`Stockfish WASM timed out at depth ${depth}.`));
         } else {
           resolve();
         }
+      };
+
+      const timer = setTimeout(() => {
+        timedOut = true;
+        this.send('stop');
+        // Wait briefly for `bestmove` so stale output never leaks into the next position
+        drainTimer = setTimeout(() => {
+          this.worker?.terminate();
+          this.worker = null;
+          this.ready = false;
+          finish();
+        }, 2000);
       }, 20000);
 
       const onLine = (line) => {
@@ -214,17 +251,23 @@ class BrowserStockfishWorker {
         } else if (line.startsWith('bestmove ')) {
           const parts = line.split(/\s+/);
           bestMove = parts[1] && parts[1] !== '(none)' ? parts[1] : null;
-          clearTimeout(timer);
-          this.listeners = this.listeners.filter((l) => l !== onLine);
-          resolve();
+          finish();
         }
       };
 
+      this.rejectors.add(onFail);
       this.listeners.push(onLine);
       this.send(`go depth ${depth}`);
     });
 
     const lines = [...pvs.values()].sort((a, b) => a.multipv - b.multipv);
+    if (!lines.length && !bestMove) {
+      throw new Error(
+        timedOut
+          ? `Stockfish WASM timed out at depth ${depth}.`
+          : 'Stockfish WASM returned no evaluation for this position.'
+      );
+    }
     const primary = lines[0] || { cp: 0, mate: null, bestMove, pv: bestMove ? [bestMove] : [], depth };
 
     return {

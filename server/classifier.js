@@ -7,30 +7,45 @@ export function parsePgnClocks(pgn) {
   const baseSec = tcMatch ? Number(tcMatch[1]) : null;
   const incSec = tcMatch && tcMatch[2] ? Number(tcMatch[2]) : 0;
 
-  const clkRegex = /\[%clk\s+(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)\]/g;
-  const clocks = [];
-  let match;
-  let prevByColor = { w: baseSec, b: baseSec };
-  let ply = 0;
+  // Strip PGN header tag lines and line comments (preserving `[%clk ...]` inside `{...}`)
+  const movetext = pgn
+    .replace(/^\s*\[[A-Za-z0-9_]+\s+"[^"]*"\]\s*$/gm, ' ')
+    .replace(/;[^\r\n]*/g, ' ');
 
-  while ((match = clkRegex.exec(pgn)) !== null) {
-    const hrs = match[1] ? Number(match[1]) : 0;
-    const mins = Number(match[2]);
-    const secs = Number(match[3]);
-    const remaining = hrs * 3600 + mins * 60 + secs;
-    const color = ply % 2 === 0 ? 'w' : 'b';
-    const prev = prevByColor[color];
-    let spent = null;
-    if (prev !== null && prev !== undefined) {
-      spent = Math.max(0, Number((prev + (ply >= 2 ? incSec : 0) - remaining).toFixed(1)));
+  const tokenRegex = /\{([^}]*)\}|\((?:[^()]+)\)|\$\d+|\d+\.+|1-0|0-1|1\/2-1\/2|\*|([a-hNBRQKO][a-h1-8x=+#\-O]*)/g;
+  const clocks = [];
+  const prevByColor = { w: baseSec, b: baseSec };
+  let ply = 0;
+  let match;
+
+  while ((match = tokenRegex.exec(movetext)) !== null) {
+    if (match[2]) {
+      // Actual SAN move token
+      clocks.push({ ply: ply + 1, clockSec: null, timeSpentSec: null });
+      ply++;
+    } else if (match[1] !== undefined && clocks.length > 0) {
+      // Comment attached to the most recent move
+      const clk = match[1].match(/\[%clk\s+(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)\]/);
+      if (clk) {
+        const hrs = clk[1] ? Number(clk[1]) : 0;
+        const mins = Number(clk[2]);
+        const secs = Number(clk[3]);
+        const remaining = hrs * 3600 + mins * 60 + secs;
+        const idx = clocks.length - 1;
+        const color = idx % 2 === 0 ? 'w' : 'b';
+        const prev = prevByColor[color];
+        let spent = null;
+        if (prev !== null && prev !== undefined) {
+          spent = Math.max(0, Number((prev + (idx >= 2 ? incSec : 0) - remaining).toFixed(1)));
+        }
+        prevByColor[color] = remaining;
+        clocks[idx] = {
+          ply: idx + 1,
+          clockSec: Number(remaining.toFixed(1)),
+          timeSpentSec: spent,
+        };
+      }
     }
-    prevByColor[color] = remaining;
-    clocks.push({
-      ply: ply + 1,
-      clockSec: Number(remaining.toFixed(1)),
-      timeSpentSec: spent,
-    });
-    ply++;
   }
   return clocks;
 }
@@ -167,7 +182,7 @@ function describeMovePlain(chessBefore, uciMove) {
 
 const CENTER_SQUARES = new Set(['d4', 'd5', 'e4', 'e5']);
 
-function estimateSquareSEE(chess, targetSq, attackerColor) {
+export function estimateSquareSEE(chess, targetSq, attackerColor) {
   const target = chess.get(targetSq);
   if (!target || target.type === 'k') return 0;
 
@@ -228,9 +243,9 @@ function estimateSquareSEE(chess, targetSq, attackerColor) {
 
   if (!gains.length) return 0;
   for (let i = gains.length - 2; i >= 0; i--) {
-    gains[i] = Math.max(0, gains[i] - Math.max(0, gains[i + 1]));
+    gains[i] = -Math.max(-gains[i], gains[i + 1]);
   }
-  return gains[0];
+  return Math.max(0, gains[0]);
 }
 
 function isPieceHanging(chess, sq, pieceColor) {
@@ -533,12 +548,30 @@ export function classifyMove({
     };
   }
 
-  // Material sacrifice check for Brilliant
-  const matBefore = countMaterial(chessBefore, color);
-  const matAfter = countMaterial(chessAfter, color);
-  const oppBefore = countMaterial(chessBefore, isWhite ? 'b' : 'w');
-  const oppAfter = countMaterial(chessAfter, isWhite ? 'b' : 'w');
-  const matDelta = (matAfter - oppAfter) - (matBefore - oppBefore);
+  // Real material sacrifice check: after the move, is the moved piece (or a newly offered valuable piece)
+  // losing >= 2 points of material according to SEE? (Fixes old impossible matDelta <= -1 check.)
+  const oppColor = isWhite ? 'b' : 'w';
+  const toSq = uci.slice(2, 4);
+  const movedPieceAfter = chessAfter.get(toSq);
+  let offeredSacrifice = false;
+  if (movedPieceAfter && movedPieceAfter.color === color && movedPieceAfter.type !== 'k') {
+    if (estimateSquareSEE(chessAfter, toSq, oppColor) >= 2) {
+      offeredSacrifice = true;
+    }
+  }
+  if (!offeredSacrifice) {
+    for (const row of chessAfter.board()) {
+      for (const sq of row) {
+        if (!sq || sq.color !== color || sq.type === 'k' || sq.type === 'p' || sq.square === toSq) continue;
+        const seeAfter = estimateSquareSEE(chessAfter, sq.square, oppColor);
+        if (seeAfter >= 2 && estimateSquareSEE(chessBefore, sq.square, oppColor) < seeAfter) {
+          offeredSacrifice = true;
+          break;
+        }
+      }
+      if (offeredSacrifice) break;
+    }
+  }
 
   // Detect checkmate delivered
   if (chessAfter.isCheckmate()) {
@@ -586,7 +619,7 @@ export function classifyMove({
   // Brilliant: top or near-top move, genuine material sacrifice, keeps good eval, not already crushing
   const movingEvalBefore = evalBefore * sign;
   const movingEvalAfter = evalAfter * sign;
-  const isSacrifice = matDelta <= -1;
+  const isSacrifice = offeredSacrifice;
   const looksBrilliant =
     (isTopMove || winLoss < 1.5) &&
     isSacrifice &&
@@ -652,14 +685,14 @@ export function classifyMove({
   const posesSharpThreat =
     afterTargets.some((t) => t.type !== 'k' && (t.undefended || t.value >= 5)) ||
     afterTargets.filter((t) => t.type !== 'k').length >= 2 ||
-    (matDelta <= -1 && movingEvalAfter >= -120);
+    (isSacrifice && movingEvalAfter >= -120);
 
   if (
     moveIndex >= 8 &&
     winLoss > 1.5 &&
     winLoss <= 9 &&
     posesSharpThreat &&
-    (chessAfter.isCheck() || matDelta <= -1 || afterTargets.filter((t) => t.type !== 'k').length >= 2)
+    (chessAfter.isCheck() || isSacrifice || afterTargets.filter((t) => t.type !== 'k').length >= 2)
   ) {
     const why = playedReason ? ` because ${playedReason}` : '';
     return {

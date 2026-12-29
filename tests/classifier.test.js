@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { classifyMove, cpToWinPct, formatEval, parsePgnClocks, formatClockSeconds } from '../server/classifier.js';
+import { classifyMove, cpToWinPct, formatEval, parsePgnClocks, formatClockSeconds, estimateSquareSEE } from '../server/classifier.js';
 import { findOpeningName, isExactOpeningMove } from '../src/openings.js';
 
 test('formatEval formats centipawns and mates cleanly', () => {
@@ -177,4 +177,54 @@ test('parsePgnClocks extracts remaining and spent time accurately', () => {
   assert.equal(clocks[2].timeSpentSec, 7); // 598 + 5s inc - 596 = 7s
   assert.equal(formatClockSeconds(4.2), '4.2s');
   assert.equal(formatClockSeconds(75), '1:15');
+});
+
+test('parsePgnClocks stays aligned when a move is missing clock comment', () => {
+  const pgn = '[TimeControl "600+0"]\n\n1. e4 {[%clk 0:09:55]} 1... e5 2. Nf3 {[%clk 0:09:50]} 2... Nc6 {[%clk 0:09:40]}';
+  const clocks = parsePgnClocks(pgn);
+  assert.equal(clocks.length, 4);
+  assert.equal(clocks[0].timeSpentSec, 5);
+  assert.equal(clocks[1].clockSec, null); // missing Black clock does NOT shift Nf3!
+  assert.equal(clocks[2].clockSec, 590);
+  assert.equal(clocks[2].timeSpentSec, 5);
+  assert.equal(clocks[3].clockSec, 580);
+  assert.equal(clocks[3].timeSpentSec, 20);
+});
+
+test('estimateSquareSEE uses standard swap back-propagation', () => {
+  // Black bishop on g4 attacks White queen on d1 defended by White rook on a1 -> gain = 9 - 3 = 6 (NOT 9!)
+  const seeBoard = new Chess('4k3/8/8/8/6b1/8/8/R2QK3 b - - 0 1');
+  assert.equal(estimateSquareSEE(seeBoard, 'd1', 'b'), 6);
+
+  // Knight (f4 -> d5) captures knight defended by pawn -> gain = 0 (3 - 3 = 0)
+  const eqBoard = new Chess('4k3/8/8/3n4/5N2/8/8/4K3 w - - 0 1');
+  assert.equal(estimateSquareSEE(eqBoard, 'd5', 'w'), 3); // undefended
+  const defBoard = new Chess('4k3/8/4p3/3n4/5N2/8/8/4K3 w - - 0 1');
+  assert.equal(estimateSquareSEE(defBoard, 'd5', 'w'), 0); // pawn recaptures knight: 3 - 3 = 0
+  // Pawn (1) captures knight (3) defended by pawn (1) -> gain = 2
+  const pawnWinBoard = new Chess('4k3/8/4p3/3n4/4P3/8/8/4K3 w - - 0 1');
+  assert.equal(estimateSquareSEE(pawnWinBoard, 'd5', 'w'), 2);
+  // Pawn + knight vs pawn defender -> White wins the full knight (3)
+  const fullWinBoard = new Chess('4k3/8/4p3/3n4/4PN2/8/8/4K3 w - - 0 1');
+  assert.equal(estimateSquareSEE(fullWinBoard, 'd5', 'w'), 3);
+});
+
+test('classifyMove detects genuine brilliant sacrifice via SEE', () => {
+  // White plays Nd5 where Black pawn on e6 can capture it (gain = 3 - 1 = 2), yet engine loves it
+  const before = new Chess('6k1/5ppp/4p3/8/8/2N5/4QPPP/6K1 w - - 0 1');
+  const after = new Chess('6k1/5ppp/4p3/8/8/2N5/4QPPP/6K1 w - - 0 1');
+  after.move('Nd5');
+  const res = classifyMove({
+    moveIndex: 20,
+    moveHistorySan: [],
+    color: 'w',
+    uci: 'c3d5',
+    san: 'Nd5',
+    before: { cp: 450, mate: null, bestMove: 'c3d5', pv: ['c3d5', 'e6d5', 'e2e8'], lines: [{ cp: 450 }, { cp: 0 }] },
+    after: { cp: 450, mate: null, bestMove: 'e6d5', pv: ['e6d5', 'e2e8'], lines: [] },
+    chessBefore: before,
+    chessAfter: after,
+  });
+  assert.equal(res.classification, 'brilliant');
+  assert.equal(res.accuracy, 100);
 });
