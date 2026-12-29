@@ -1270,7 +1270,10 @@ export default function ReviewView({
                 }
                 if (!winner) return null;
                 const loser = winner === 'w' ? 'b' : 'w';
-                const winSq = findKingSquare(displayFen, winner);
+                const winSq =
+                  isCheckmateEnd && activeMove?.to
+                    ? activeMove.to
+                    : findKingSquare(displayFen, winner);
                 const loseSq = findKingSquare(displayFen, loser);
                 const winPos = getSquareCornerPos(winSq, flipped);
                 const losePos = getSquareCornerPos(loseSq, flipped);
