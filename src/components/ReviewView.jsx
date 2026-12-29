@@ -567,8 +567,10 @@ export default function ReviewView({
             promotion: promotion || undefined,
           });
           if (!mv) return false;
-          const playedUci = `${sourceSquare}${targetSquare}`;
-          const bestUci = activeMove.bestMove.slice(0, 4);
+          const playedUci = `${sourceSquare}${targetSquare}${promotion || ''}`;
+          const bestUci = activeMove.bestMove.length === 5
+            ? activeMove.bestMove
+            : activeMove.bestMove.slice(0, 4);
           if (playedUci === bestUci) {
             if (soundOn) playMoveSound(ch.isCheck() ? 'check' : mv.flags.includes('c') ? 'capture' : 'move');
             setRetryState({ status: 'correct', fen: ch.fen(), triedSan: mv.san });
@@ -689,10 +691,12 @@ export default function ReviewView({
     return findOpeningName([...gameSans, ...expSans]) || (currentPly > 0 ? review.opening : null);
   }, [review, currentPly, exploreHistory]);
 
-  // Multi-PV Top 3 Engine Lines fetch when "Lines" panel is open
+  // Multi-PV Top Engine Lines fetch when "Lines" panel is open
   useEffect(() => {
     if (!showEngineLines || !review || mode !== 'review' || showLineState) return;
     const reqId = ++linesReqIdRef.current;
+    const controller = new AbortController();
+    setEngineLines([]);
     setEngineLinesLoading(true);
     const timer = setTimeout(() => {
       const linesPromise =
@@ -702,6 +706,7 @@ export default function ReviewView({
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ fen: displayFen, depth: Math.min(14, depth), multipv: multiPvCount }),
+              signal: controller.signal,
             }).then((r) => (r.ok ? r.json() : null));
       linesPromise
         .then((data) => {
@@ -714,7 +719,10 @@ export default function ReviewView({
           setEngineLinesLoading(false);
         });
     }, 120);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [showEngineLines, review, mode, showLineState, displayFen, depth, multiPvCount, engineMode]);
 
   const getSquareFromPointer = useCallback(

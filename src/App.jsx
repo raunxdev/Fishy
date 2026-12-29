@@ -107,50 +107,69 @@ export default function App() {
   const [reviewError, setReviewError] = useState('');
   const [view, setView] = useState('games'); // 'games' | 'review' | 'settings'
 
+  const safeSetItem = (key, value) => {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // ignore storage quota or private-mode errors
+    }
+  };
+
+  // Refs for cancelling/ignoring stale async requests
+  const reviewReqIdRef = useRef(0);
+  const reviewAbortRef = useRef(null);
+  const gamesReqIdRef = useRef(0);
+  const gamesAbortRef = useRef(null);
+  const latestGamesRef = useRef(games);
+  const latestPlayerRef = useRef(player);
+  const latestStatusRef = useRef(status);
+
+  useEffect(() => {
+    latestGamesRef.current = games;
+    latestPlayerRef.current = player;
+    latestStatusRef.current = status;
+  }, [games, player, status]);
+
   const handleDepthChange = (nextDepth) => {
     setDepth(nextDepth);
-    localStorage.setItem('fishy_depth', String(nextDepth));
+    safeSetItem('fishy_depth', String(nextDepth));
   };
 
   const handlePieceSetChange = (nextSet) => {
     setPieceSet(nextSet);
-    localStorage.setItem('fishy_piece_set', nextSet);
+    safeSetItem('fishy_piece_set', nextSet);
   };
 
   const handleBoardThemeChange = (nextTheme) => {
     setBoardTheme(nextTheme);
-    localStorage.setItem('fishy_board_theme', nextTheme);
+    safeSetItem('fishy_board_theme', nextTheme);
   };
 
   const handleBgThemeChange = (nextBg) => {
     setBgTheme(nextBg);
-    localStorage.setItem('fishy_bg_theme', nextBg);
+    safeSetItem('fishy_bg_theme', nextBg);
   };
 
   const handleCustomBgUpload = (dataUrl) => {
     setCustomBgUrl(dataUrl);
     setBgTheme('custom');
-    localStorage.setItem('fishy_bg_theme', 'custom');
-    try {
-      localStorage.setItem('fishy_custom_bg', dataUrl);
-    } catch {
-      // ignore quota error on very large images
-    }
+    safeSetItem('fishy_bg_theme', 'custom');
+    safeSetItem('fishy_custom_bg', dataUrl);
   };
 
   const handleGlassOpacityChange = (val) => {
     setGlassOpacity(val);
-    localStorage.setItem('fishy_glass_opacity', String(val));
+    safeSetItem('fishy_glass_opacity', String(val));
   };
 
   const handleAccentChange = (nextAccent) => {
     setAccentColor(nextAccent);
-    localStorage.setItem('fishy_accent', nextAccent);
+    safeSetItem('fishy_accent', nextAccent);
   };
 
   const handleLanguageChange = (nextLang) => {
     setLanguage(nextLang);
-    localStorage.setItem('fishy_language', nextLang);
+    safeSetItem('fishy_language', nextLang);
     document.documentElement.lang = nextLang;
   };
 
@@ -216,24 +235,37 @@ export default function App() {
   const loadGames = async (user, { silent = false, fast = false } = {}) => {
     const trimmed = (user || '').trim();
     if (!trimmed) return;
+    const reqId = ++gamesReqIdRef.current;
+    gamesAbortRef.current?.abort();
+    const controller = new AbortController();
+    gamesAbortRef.current = controller;
+
     if (!silent) setLoadingGames(true);
     setGamesError('');
-    localStorage.setItem('fishy_username', trimmed);
+    safeSetItem('fishy_username', trimmed);
     try {
       let data;
-      const canFastRefresh = fast && games.length > 0 && trimmed.toLowerCase() === (player?.username || username).toLowerCase();
+      const curGames = latestGamesRef.current;
+      const curPlayer = latestPlayerRef.current;
+      const curStatus = latestStatusRef.current;
+      const canFastRefresh =
+        fast && curGames.length > 0 && trimmed.toLowerCase() === (curPlayer?.username || username).toLowerCase();
       if (canFastRefresh) {
-        data = await refreshLatestGamesBrowser(trimmed, games);
-      } else if (status?.mode === 'wasm') {
+        data = await refreshLatestGamesBrowser(trimmed, curGames);
+      } else if (curStatus?.mode === 'wasm') {
         data = await fetchChessComGamesBrowser(trimmed);
       } else {
         try {
-          const res = await fetch(`/api/chesscom/games/${encodeURIComponent(trimmed)}?_=${Date.now()}`, { cache: 'no-store' });
+          const res = await fetch(`/api/chesscom/games/${encodeURIComponent(trimmed)}?_=${Date.now()}`, {
+            cache: 'no-store',
+            signal: controller.signal,
+          });
           const ct = res.headers.get('content-type') || '';
           if (!ct.includes('application/json')) throw new Error('no-backend');
           data = await res.json();
           if (!res.ok) throw new Error(data.error || 'Could not load games.');
         } catch (localErr) {
+          if (localErr?.name === 'AbortError') return;
           if (localErr?.message === 'no-backend' || localErr?.name === 'TypeError') {
             data = await fetchChessComGamesBrowser(trimmed);
           } else {
@@ -241,20 +273,18 @@ export default function App() {
           }
         }
       }
+      if (reqId !== gamesReqIdRef.current) return;
       setPlayer(data.player);
       setGames(data.games || []);
-      try {
-        localStorage.setItem(
-          `fishy_games_cache_${trimmed.toLowerCase()}`,
-          JSON.stringify({ player: data.player, games: data.games || [], fetchedAt: Date.now() })
-        );
-      } catch {
-        // ignore storage quota errors
-      }
+      safeSetItem(
+        `fishy_games_cache_${trimmed.toLowerCase()}`,
+        JSON.stringify({ player: data.player, games: data.games || [], fetchedAt: Date.now() })
+      );
     } catch (err) {
+      if (err?.name === 'AbortError' || reqId !== gamesReqIdRef.current) return;
       if (!silent) setGamesError(err.message);
     } finally {
-      if (!silent) setLoadingGames(false);
+      if (reqId === gamesReqIdRef.current && !silent) setLoadingGames(false);
     }
   };
 
@@ -277,7 +307,7 @@ export default function App() {
       document.removeEventListener('visibilitychange', onFocusOrVisible);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [games, player]);
+  }, []);
 
   useEffect(() => {
     const trimmed = username.trim();
@@ -289,6 +319,11 @@ export default function App() {
   }, []);
 
   const startReview = async (gameObj) => {
+    const reqId = ++reviewReqIdRef.current;
+    reviewAbortRef.current?.abort();
+    const controller = new AbortController();
+    reviewAbortRef.current = controller;
+
     setActiveGame(gameObj);
     setView('review');
     setReview(null);
@@ -297,20 +332,23 @@ export default function App() {
 
     // Check persistent IndexedDB cache first for instant load across restarts
     const cached = await getCachedReview(gameObj, depth);
+    if (reqId !== reviewReqIdRef.current) return;
     if (cached) {
       setReview(cached);
       return;
     }
 
     try {
-      if (status?.mode === 'wasm') {
+      if (latestStatusRef.current?.mode === 'wasm') {
         const result = await reviewGameBrowser(gameObj.pgn, depth, (evt) => {
+          if (reqId !== reviewReqIdRef.current) return;
           if (evt.type === 'start') {
             setProgress({ current: 0, total: evt.total, evalLabel: '0.0' });
           } else if (evt.type === 'progress') {
             setProgress({ current: evt.current, total: evt.total, evalLabel: evt.evalLabel });
           }
         });
+        if (reqId !== reviewReqIdRef.current) return;
         setReview(result);
         setProgress(null);
         saveCachedReview(gameObj, depth, result);
@@ -324,11 +362,7 @@ export default function App() {
                 phaseStats: result.phaseStats || null,
               },
             };
-            try {
-              localStorage.setItem('fishy_review_summaries', JSON.stringify(next));
-            } catch {
-              // ignore storage errors
-            }
+            safeSetItem('fishy_review_summaries', JSON.stringify(next));
             return next;
           });
         }
@@ -339,6 +373,7 @@ export default function App() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ pgn: gameObj.pgn, depth }),
+        signal: controller.signal,
       });
 
       if (!res.ok) {
@@ -352,14 +387,20 @@ export default function App() {
 
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done || reqId !== reviewReqIdRef.current) break;
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split('\n');
         buffer = lines.pop() || '';
 
         for (const line of lines) {
           if (!line.trim()) continue;
-          const evt = JSON.parse(line);
+          let evt;
+          try {
+            evt = JSON.parse(line);
+          } catch {
+            continue;
+          }
+          if (reqId !== reviewReqIdRef.current) break;
           if (evt.type === 'start') {
             setProgress({ current: 0, total: evt.total, evalLabel: '0.0' });
           } else if (evt.type === 'progress') {
@@ -382,11 +423,7 @@ export default function App() {
                     phaseStats: evt.review.phaseStats || null,
                   },
                 };
-                try {
-                  localStorage.setItem('fishy_review_summaries', JSON.stringify(next));
-                } catch {
-                  // ignore storage errors
-                }
+                safeSetItem('fishy_review_summaries', JSON.stringify(next));
                 return next;
               });
             }
@@ -608,7 +645,11 @@ export default function App() {
             lang={language}
             reviewPrefs={reviewPrefs}
             onUpdateReviewPrefs={handleUpdateReviewPrefs}
-            onBack={() => setView('games')}
+            onBack={() => {
+              reviewReqIdRef.current++;
+              reviewAbortRef.current?.abort();
+              setView('games');
+            }}
           />
         ) : view === 'settings' ? (
           <SettingsView

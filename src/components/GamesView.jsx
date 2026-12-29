@@ -127,7 +127,7 @@ export default function GamesView({
   const filteredGames = useMemo(() => {
     const f = appliedFilters;
     const oppQ = f.opponent.trim().toLowerCase();
-    const startSec = f.startDate ? Math.floor(new Date(f.startDate).getTime() / 1000) : null;
+    const startSec = f.startDate ? Math.floor(new Date(`${f.startDate}T00:00:00`).getTime() / 1000) : null;
     const endSec = f.endDate ? Math.floor(new Date(`${f.endDate}T23:59:59`).getTime() / 1000) : null;
     const minR = f.minRating !== '' ? Number(f.minRating) : null;
     const maxR = f.maxRating !== '' ? Number(f.maxRating) : null;
@@ -783,21 +783,21 @@ export default function GamesView({
           {/* Exact Chess.com Games Tab Header: Strip 1 (Filters + crisp grey bottom border) */}
           <div className="glass-sub border-b border-white/12 px-3">
             <div className="flex items-center overflow-x-auto">
-              {GAME_FILTERS.map((t) => (
+              {GAME_FILTERS.map((item) => (
                 <button
-                  key={t.id}
+                  key={item.id}
                   type="button"
                   onClick={() => {
-                    setFilter(t.id);
+                    setFilter(item.id);
                     setPage(1);
                   }}
                   className={`px-4 py-3 text-[13px] font-bold whitespace-nowrap border-b-[3px] transition-colors cursor-pointer ${
-                    filter === t.id
+                    filter === item.id
                       ? 'border-accent text-white'
                       : 'border-transparent text-[#b8b5ad] hover:text-white'
                   }`}
                 >
-                  {t.label}
+                  {item.label}
                 </button>
               ))}
             </div>
@@ -877,7 +877,7 @@ export default function GamesView({
 
           {/* Horizontally scrollable safe table wrapper */}
           <div className="overflow-x-auto">
-            <div className="min-w-[680px]">
+            <div className="md:min-w-[680px]">
               {/* Column Header */}
               {pagedGames.length > 0 && (
                 <div
