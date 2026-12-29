@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Star, Settings } from 'lucide-react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 
 function GamesIcon({ className = 'w-5 h-5' }) {
   return (
@@ -708,6 +709,7 @@ export default function App() {
           />
         )}
       </main>
+      <SpeedInsights />
     </div>
   );
 }
