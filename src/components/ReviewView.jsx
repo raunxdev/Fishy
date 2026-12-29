@@ -1198,8 +1198,66 @@ export default function ReviewView({
               )}
               {(() => {
                 if (!isFinalMove || exploreFen || retryState) return null;
+                const isCheckmateEnd = Boolean(activeMove?.san?.includes('#'));
+                const isDrawEnd =
+                  !isCheckmateEnd &&
+                  (review?.headers?.Result === '1/2-1/2' || game?.result === 'draw');
+
+                if (isDrawEnd) {
+                  const wSq = findKingSquare(displayFen, 'w');
+                  const bSq = findKingSquare(displayFen, 'b');
+                  const wPos = getSquareCornerPos(wSq, flipped);
+                  const bPos = getSquareCornerPos(bSq, flipped);
+                  return (
+                    <>
+                      {wPos && (
+                        <div
+                          className="absolute z-20 pointer-events-none"
+                          style={{
+                            left: wPos.left,
+                            top: wPos.top,
+                            width: '6.6%',
+                            height: '6.6%',
+                            transform: 'translate(-56%, -44%)',
+                          }}
+                        >
+                          <img
+                            key={`draw-w-${wSq}`}
+                            src="/badges-fishy/draw.png"
+                            alt="Draw"
+                            title="Draw"
+                            draggable={false}
+                            className="w-full h-full object-contain badge-fly"
+                          />
+                        </div>
+                      )}
+                      {bPos && (
+                        <div
+                          className="absolute z-20 pointer-events-none"
+                          style={{
+                            left: bPos.left,
+                            top: bPos.top,
+                            width: '6.6%',
+                            height: '6.6%',
+                            transform: 'translate(-56%, -44%)',
+                          }}
+                        >
+                          <img
+                            key={`draw-b-${bSq}`}
+                            src="/badges-fishy/draw.png"
+                            alt="Draw"
+                            title="Draw"
+                            draggable={false}
+                            className="w-full h-full object-contain badge-fly"
+                          />
+                        </div>
+                      )}
+                    </>
+                  );
+                }
+
                 let winner = null;
-                if (activeMove?.san?.includes('#')) {
+                if (isCheckmateEnd) {
                   winner = activeMove.color;
                 } else if (review?.headers?.Result === '1-0') {
                   winner = 'w';
@@ -1216,6 +1274,8 @@ export default function ReviewView({
                 const loseSq = findKingSquare(displayFen, loser);
                 const winPos = getSquareCornerPos(winSq, flipped);
                 const losePos = getSquareCornerPos(loseSq, flipped);
+                const loseBadge = isCheckmateEnd ? '/badges-fishy/checkmate.png' : '/badges-fishy/resigned.png';
+                const loseLabel = isCheckmateEnd ? 'Checkmated' : game?.resultDetail === 'resigned' ? 'Resigned' : 'Lost';
                 return (
                   <>
                     {winPos && (
@@ -1252,9 +1312,9 @@ export default function ReviewView({
                       >
                         <img
                           key={`lose-${loseSq}`}
-                          src="/badges-fishy/resigned.png"
-                          alt="Resigned / Lost"
-                          title={game?.resultDetail === 'resigned' ? 'Resigned' : 'Lost'}
+                          src={loseBadge}
+                          alt={loseLabel}
+                          title={loseLabel}
                           draggable={false}
                           className="w-full h-full object-contain badge-fly"
                         />
