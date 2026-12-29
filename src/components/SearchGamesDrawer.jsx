@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import {
   X,
   Search,
@@ -74,8 +74,22 @@ export default function SearchGamesDrawer({
     onChange({ ...draft, timeClasses: next });
   };
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-[1px]">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t(lang, 'search_games')}
+      className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-[1px]"
+    >
       <div className="absolute inset-0" onClick={onClose} aria-hidden="true" />
 
       <aside className="relative z-10 w-full max-w-[360px] h-full bg-[#161a22]/88 backdrop-blur-md border-l border-white/10 shadow-2xl flex flex-col">

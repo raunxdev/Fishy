@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ClipboardPaste,
   Clock,
@@ -112,6 +112,15 @@ export default function GamesView({
   const [draftFilters, setDraftFilters] = useState(DEFAULT_ADVANCED_FILTERS);
   const [showPgnModal, setShowPgnModal] = useState(false);
   const [pgnInput, setPgnInput] = useState('');
+
+  useEffect(() => {
+    if (!showPgnModal) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setShowPgnModal(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showPgnModal]);
   const [favorites, setFavorites] = useState(() => {
     try {
       return new Set(JSON.parse(localStorage.getItem('fishy_favorites') || '[]'));
@@ -404,7 +413,7 @@ export default function GamesView({
       <div className="min-h-[calc(100vh-32px)] w-full flex items-center justify-center px-4 py-8">
         <div className="w-full max-w-md glass-panel border border-white/10 rounded-[14px] p-7 sm:p-8 text-center shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
           <img
-            src="/logo-lockup.png"
+            src="/logo-lockup.webp"
             alt="Fishy"
             draggable={false}
             className="h-[52px] w-auto mx-auto object-contain mb-4"

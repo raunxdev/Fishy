@@ -172,20 +172,20 @@ export default function EvalGraph({ review, currentPly, onSelectPly, height = 74
         }}
       />
 
-      {/* Crisp interactive hover tooltip (matches Chess.com +10.0 bubble) */}
+      {/* Crisp interactive hover tooltip (clamped inside graph bounds) */}
       {hoveredPt && (
         <div
           className="absolute z-30 pointer-events-none"
           style={{
-            left: `${Math.min(90, Math.max(10, hoveredPt.xPct))}%`,
-            top: hoveredPt.yPct > 55 ? `${Math.max(4, hoveredPt.yPct - 36)}%` : `${Math.min(96, hoveredPt.yPct + 14)}%`,
+            left: `${Math.min(88, Math.max(12, hoveredPt.xPct))}%`,
+            top: hoveredPt.yPct > 55 ? `${Math.max(18, hoveredPt.yPct - 32)}%` : `${Math.min(82, hoveredPt.yPct + 26)}%`,
             transform: 'translate(-50%, -50%)',
           }}
         >
           <div className="bg-white text-[#262421] border border-black/15 rounded-[4px] px-2 py-0.5 text-[11px] font-heading font-extrabold tabular-nums shadow-lg whitespace-nowrap flex items-center gap-1.5">
             {hoveredPt.label}
             {hoveredPt.ply > 0 && (
-              <span className="font-sans font-semibold text-[#6b675e] text-[10px]">
+              <span className="font-sans font-semibold text-[#5a564f] text-[11px]">
                 {hoveredPt.san}
               </span>
             )}

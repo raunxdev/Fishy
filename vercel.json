@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/((?!assets/|pieces/|badges-fishy/|backgrounds/|sounds/|stockfish/|logo(?:-lockup)?\\.png|coach\\.png).*)",
+      "source": "/((?!assets/|pieces/|badges-fishy/|backgrounds/|sounds/|stockfish/|logo(?:-lockup)?\\.(?:png|webp)|coach\\.(?:png|webp)).*)",
       "destination": "/index.html"
     }
   ],

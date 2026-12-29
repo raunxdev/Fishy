@@ -54,7 +54,7 @@ export default function CapturedPieces({ fen, color, pieceSet = 'fishy' }) {
   return (
     <div className="inline-flex items-center gap-0.5 min-w-0 overflow-hidden mt-[1px] px-1 py-[1px] rounded-[4px] bg-white/[0.14] border border-white/[0.08]">
       <div className="flex items-center -space-x-[5px]">
-        {data.captured.slice(0, 12).map((p, idx) => {
+        {data.captured.slice(0, 15).map((p, idx) => {
           const code = `${oppColor}${p.toUpperCase()}`;
           return (
             <img

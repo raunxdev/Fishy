@@ -447,7 +447,12 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen text-[#f0efe9] flex flex-col md:flex-row" style={backdropStyle}>
+    <div className="min-h-screen text-[#f0efe9] flex flex-col md:flex-row relative">
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 -z-10 pointer-events-none"
+        style={backdropStyle}
+      />
       {/* Mobile / Narrow-Screen Top Navigation Bar */}
       <header className="md:hidden sticky top-0 z-30 min-h-[52px] pt-[env(safe-area-inset-top)] px-3 bg-[#1b222c]/95 backdrop-blur-md border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
           <button
@@ -457,7 +462,7 @@ export default function App() {
             aria-label="Fishy"
           >
             <img
-              src="/logo-lockup.png"
+              src="/logo-lockup.webp"
               alt="Fishy"
               draggable={false}
               className="h-[28px] w-auto object-contain transition-[filter] duration-200"
@@ -511,7 +516,7 @@ export default function App() {
             aria-label="Fishy"
           >
             <img
-              src="/logo-lockup.png"
+              src="/logo-lockup.webp"
               alt="Fishy"
               draggable={false}
               className="h-[42px] w-auto object-contain -translate-x-[2px] transition-[filter] duration-200"
