@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { cpToBarPercent, CLASSIFICATIONS } from '../constants.js';
 
 /**
@@ -29,44 +29,50 @@ const DOT_TYPES = new Set(['brilliant', 'great', 'inaccuracy', 'mistake', 'miss'
 
 export default function EvalGraph({ review, currentPly, onSelectPly, height = 74 }) {
   const [hoverPly, setHoverPly] = useState(null);
+  const width = 400;
+
+  const { coords, smoothLine, whiteAreaPath } = useMemo(() => {
+    if (!review) return { coords: [], smoothLine: '', whiteAreaPath: '' };
+    const points = [
+      {
+        ply: 0,
+        cp: review.startEvalCp ?? 0,
+        mate: null,
+        label: review.startEvalLabel || '0.0',
+        san: 'Start',
+        classification: null,
+      },
+      ...review.moves.map((m) => ({
+        ply: m.ply,
+        cp: m.evalAfterCp ?? 0,
+        mate: m.mateAfter,
+        label: m.evalLabel,
+        san: m.san,
+        classification: m.classification,
+      })),
+    ];
+
+    const maxPly = Math.max(1, points.length - 1);
+    const mapped = points.map((pt) => {
+      const pct = cpToBarPercent(pt.cp, pt.mate);
+      return {
+        ...pt,
+        xPct: (pt.ply / maxPly) * 100,
+        yPct: 100 - pct,
+        x: (pt.ply / maxPly) * width,
+        y: height - (pct / 100) * height,
+      };
+    });
+
+    const line = buildSmoothPath(mapped);
+    return {
+      coords: mapped,
+      smoothLine: line,
+      whiteAreaPath: `${line} L ${width} ${height} L 0 ${height} Z`,
+    };
+  }, [review, height]);
 
   if (!review) return null;
-
-  const points = [
-    {
-      ply: 0,
-      cp: review.startEvalCp ?? 0,
-      mate: null,
-      label: review.startEvalLabel || '0.0',
-      san: 'Start',
-      classification: null,
-    },
-    ...review.moves.map((m) => ({
-      ply: m.ply,
-      cp: m.evalAfterCp ?? 0,
-      mate: m.mateAfter,
-      label: m.evalLabel,
-      san: m.san,
-      classification: m.classification,
-    })),
-  ];
-
-  const width = 400;
-  const maxPly = Math.max(1, points.length - 1);
-
-  const coords = points.map((pt) => {
-    const pct = cpToBarPercent(pt.cp, pt.mate);
-    return {
-      ...pt,
-      xPct: (pt.ply / maxPly) * 100,
-      yPct: 100 - pct,
-      x: (pt.ply / maxPly) * width,
-      y: height - (pct / 100) * height,
-    };
-  });
-
-  const smoothLine = buildSmoothPath(coords);
-  const whiteAreaPath = `${smoothLine} L ${width} ${height} L 0 ${height} Z`;
 
   const currentPt = coords[currentPly] || coords[0];
   const cursorColor =

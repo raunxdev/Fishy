@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/((?!assets/|pieces/|badges-fishy/|backgrounds/|sounds/|stockfish/|logo|coach).*)",
+      "source": "/((?!assets/|pieces/|badges-fishy/|backgrounds/|sounds/|stockfish/|logo(?:-lockup)?\\.png|coach\\.png).*)",
       "destination": "/index.html"
     }
   ],
@@ -15,7 +15,7 @@
     {
       "source": "/stockfish/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        { "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }
       ]
     },
     {

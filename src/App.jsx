@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Star, Settings } from 'lucide-react';
 
 function GamesIcon({ className = 'w-5 h-5' }) {
@@ -13,8 +13,8 @@ function GamesIcon({ className = 'w-5 h-5' }) {
   );
 }
 import GamesView from './components/GamesView.jsx';
-import ReviewView from './components/ReviewView.jsx';
-import SettingsView from './components/SettingsView.jsx';
+const ReviewView = lazy(() => import('./components/ReviewView.jsx'));
+const SettingsView = lazy(() => import('./components/SettingsView.jsx'));
 import { getBackgroundStyle, getAccentColor, PIECE_SETS } from './themes.js';
 import { getCachedReview, saveCachedReview } from './reviewCache.js';
 import { fetchChessComGamesBrowser, refreshLatestGamesBrowser, reviewGameBrowser } from './engine/browserApi.js';
@@ -633,52 +633,56 @@ export default function App() {
           </div>
         )}
         {view === 'review' && activeGame ? (
-          <ReviewView
-            game={activeGame}
-            review={review}
-            progress={progress}
-            error={reviewError}
-            pieceSet={pieceSet}
-            boardTheme={boardTheme}
-            depth={depth}
-            engineMode={status?.mode || 'local'}
-            lang={language}
-            reviewPrefs={reviewPrefs}
-            onUpdateReviewPrefs={handleUpdateReviewPrefs}
-            onBack={() => {
-              reviewReqIdRef.current++;
-              reviewAbortRef.current?.abort();
-              setView('games');
-            }}
-          />
+          <Suspense fallback={<div className="glass-panel p-6 text-sm text-[#c8c5bc]">Loading review…</div>}>
+            <ReviewView
+              game={activeGame}
+              review={review}
+              progress={progress}
+              error={reviewError}
+              pieceSet={pieceSet}
+              boardTheme={boardTheme}
+              depth={depth}
+              engineMode={status?.mode || 'local'}
+              lang={language}
+              reviewPrefs={reviewPrefs}
+              onUpdateReviewPrefs={handleUpdateReviewPrefs}
+              onBack={() => {
+                reviewReqIdRef.current++;
+                reviewAbortRef.current?.abort();
+                setView('games');
+              }}
+            />
+          </Suspense>
         ) : view === 'settings' ? (
-          <SettingsView
-            depth={depth}
-            onDepthChange={handleDepthChange}
-            pieceSet={pieceSet}
-            onPieceSetChange={handlePieceSetChange}
-            boardTheme={boardTheme}
-            onBoardThemeChange={handleBoardThemeChange}
-            bgTheme={bgTheme}
-            onBgThemeChange={handleBgThemeChange}
-            customBgUrl={customBgUrl}
-            onCustomBgUpload={handleCustomBgUpload}
-            glassOpacity={glassOpacity}
-            onGlassOpacityChange={handleGlassOpacityChange}
-            accentColor={accentColor}
-            onAccentChange={handleAccentChange}
-            language={language}
-            onLanguageChange={handleLanguageChange}
-            reviewPrefs={reviewPrefs}
-            onUpdateReviewPrefs={handleUpdateReviewPrefs}
-            status={status}
-            username={username}
-            onUsernameChange={setUsername}
-            onLoadGames={loadGames}
-            loadingGames={loadingGames}
-            gamesError={gamesError}
-            player={player}
-          />
+          <Suspense fallback={<div className="glass-panel p-6 text-sm text-[#c8c5bc]">Loading settings…</div>}>
+            <SettingsView
+              depth={depth}
+              onDepthChange={handleDepthChange}
+              pieceSet={pieceSet}
+              onPieceSetChange={handlePieceSetChange}
+              boardTheme={boardTheme}
+              onBoardThemeChange={handleBoardThemeChange}
+              bgTheme={bgTheme}
+              onBgThemeChange={handleBgThemeChange}
+              customBgUrl={customBgUrl}
+              onCustomBgUpload={handleCustomBgUpload}
+              glassOpacity={glassOpacity}
+              onGlassOpacityChange={handleGlassOpacityChange}
+              accentColor={accentColor}
+              onAccentChange={handleAccentChange}
+              language={language}
+              onLanguageChange={handleLanguageChange}
+              reviewPrefs={reviewPrefs}
+              onUpdateReviewPrefs={handleUpdateReviewPrefs}
+              status={status}
+              username={username}
+              onUsernameChange={setUsername}
+              onLoadGames={loadGames}
+              loadingGames={loadingGames}
+              gamesError={gamesError}
+              player={player}
+            />
+          </Suspense>
         ) : (
           <GamesView
             username={username}

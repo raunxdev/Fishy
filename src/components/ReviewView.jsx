@@ -182,20 +182,19 @@ function getCoachMood(classification) {
 }
 
 function findKingSquare(fen, color) {
-  try {
-    const ch = new Chess(fen);
-    const board = ch.board();
-    const files = 'abcdefgh';
-    for (let r = 0; r < 8; r++) {
-      for (let c = 0; c < 8; c++) {
-        const piece = board[r][c];
-        if (piece && piece.type === 'k' && piece.color === color) {
-          return `${files[c]}${8 - r}`;
-        }
-      }
+  if (!fen || typeof fen !== 'string') return null;
+  const target = color === 'w' ? 'K' : 'k';
+  const placement = fen.split(' ')[0] || '';
+  const ranks = placement.split('/');
+  const files = 'abcdefgh';
+  for (let r = 0; r < ranks.length && r < 8; r++) {
+    let col = 0;
+    for (let i = 0; i < ranks[r].length; i++) {
+      const ch = ranks[r][i];
+      if (ch === target) return `${files[col]}${8 - r}`;
+      const num = Number(ch);
+      col += Number.isNaN(num) ? 1 : num;
     }
-  } catch {
-    return null;
   }
   return null;
 }
