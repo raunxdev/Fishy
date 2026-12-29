@@ -40,7 +40,7 @@ import { CLASSIFICATIONS, CLASSIFICATION_ORDER } from '../constants.js';
 import { getBoardTheme, getPieceExt } from '../themes.js';
 import { getMoveSoundType, playMoveSound, preloadSounds } from '../sounds.js';
 import { findOpeningName } from '../openings.js';
-import { formatClockSeconds } from '../../server/classifier.js';
+import { formatClockSeconds, parsePgnClocks } from '../../server/classifier.js';
 import { analyzeMoveBrowser, analyzeLinesBrowser } from '../engine/browserApi.js';
 import { t, tClass, formatCoachMoveTitle, localizeCoachComment, getSummaryCoachLineLocalized } from '../i18n.js';
 
@@ -1027,6 +1027,39 @@ export default function ReviewView({
     ? `${Math.round(Number(String(game.timeControl).split('+')[0]) / 60) || 1}:00`
     : '10:00';
 
+  const fallbackClocks = useMemo(() => parsePgnClocks(game?.pgn), [game?.pgn]);
+
+  const formatPlayerClock = (sec) => {
+    if (sec === null || sec === undefined || Number.isNaN(sec)) return timeLabel;
+    const clamped = Math.max(0, sec);
+    if (clamped < 10) {
+      return `0:0${clamped.toFixed(1)}`;
+    }
+    const hrs = Math.floor(clamped / 3600);
+    const mins = Math.floor((clamped % 3600) / 60);
+    const secs = Math.floor(clamped % 60);
+    if (hrs > 0) return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    return `${mins}:${String(secs).padStart(2, '0')}`;
+  };
+
+  const getClockAtPly = (color) => {
+    const upto = Math.min(currentPly, review?.moves?.length ?? fallbackClocks.length);
+    for (let i = upto - 1; i >= 0; i--) {
+      const moveColor = i % 2 === 0 ? 'w' : 'b';
+      if (moveColor !== color) continue;
+      const moveSec = review?.moves?.[i]?.clockSec;
+      if (moveSec !== null && moveSec !== undefined) return moveSec;
+      const fbSec = fallbackClocks[i]?.clockSec;
+      if (fbSec !== null && fbSec !== undefined) return fbSec;
+    }
+    return null;
+  };
+
+  const topClockSec = getClockAtPly(topPlayer.color);
+  const bottomClockSec = getClockAtPly(bottomPlayer.color);
+  const topClockLabel = formatPlayerClock(topClockSec);
+  const bottomClockLabel = formatPlayerClock(bottomClockSec);
+
   const isFinalMove = review && currentPly === totalPlies && totalPlies > 0;
   const endGlyph =
     isFinalMove && activeMove?.san?.includes('#')
@@ -1067,13 +1100,15 @@ export default function ReviewView({
             </div>
             <div
               className={`h-[34px] sm:h-[40px] min-w-[82px] sm:min-w-[104px] px-2.5 sm:px-3.5 rounded-[4px] font-heading font-bold text-[15px] sm:text-[20px] leading-none tabular-nums flex items-center justify-end gap-1.5 sm:gap-2 shrink-0 ${
-                topPlayer.color === 'w'
-                  ? 'bg-white text-[#262421]'
-                  : 'bg-[#262421]/85 text-[#a7a6a2]'
+                topClockSec !== null && topClockSec <= 15
+                  ? 'bg-[#ca3431]/90 text-white'
+                  : topPlayer.color === 'w'
+                    ? 'bg-white text-[#262421]'
+                    : 'bg-[#262421]/85 text-[#a7a6a2]'
               }`}
             >
               <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 opacity-70" />
-              {timeLabel}
+              {topClockLabel}
             </div>
           </div>
 
@@ -1278,13 +1313,15 @@ export default function ReviewView({
             </div>
             <div
               className={`h-[34px] sm:h-[40px] min-w-[82px] sm:min-w-[104px] px-2.5 sm:px-3.5 rounded-[4px] font-heading font-bold text-[15px] sm:text-[20px] leading-none tabular-nums flex items-center justify-end gap-1.5 sm:gap-2 shrink-0 ${
-                bottomPlayer.color === 'w'
-                  ? 'bg-white text-[#262421]'
-                  : 'bg-[#262421]/85 text-[#a7a6a2]'
+                bottomClockSec !== null && bottomClockSec <= 15
+                  ? 'bg-[#ca3431]/90 text-white'
+                  : bottomPlayer.color === 'w'
+                    ? 'bg-white text-[#262421]'
+                    : 'bg-[#262421]/85 text-[#a7a6a2]'
               }`}
             >
               <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 opacity-70" />
-              {timeLabel}
+              {bottomClockLabel}
             </div>
           </div>
         </div>
