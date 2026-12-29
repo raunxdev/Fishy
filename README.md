@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/logo-lockup.png" alt="Fishy — Free Local Chess Game Review" width="320" />
+  <img src="public/logo-lockup.webp" alt="Fishy — Free Local Chess Game Review" width="320" />
 </p>
 
 <p align="center">
