@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js';
-import { classifyMove, formatEval, pvToSan } from '../../server/classifier.js';
+import { classifyMove, formatEval, parsePgnClocks, pvToSan } from '../../server/classifier.js';
 
 function extractOpeningFromPgn(pgn) {
   const ecoUrl = pgn?.match(/\[ECOUrl\s+"([^"]+)"\]/);
@@ -413,6 +413,7 @@ export async function reviewGameBrowser(pgn, rawDepth, onEvent) {
   const headers = chess.header();
   const verboseMoves = chess.history({ verbose: true });
   const sanMoves = verboseMoves.map((m) => m.san);
+  const clocks = parsePgnClocks(pgn);
   if (verboseMoves.length === 0) {
     throw new Error('This PGN has no moves to analyze.');
   }
@@ -449,8 +450,8 @@ export async function reviewGameBrowser(pgn, rawDepth, onEvent) {
 
     const moves = [];
     const counts = {
-      w: { brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, forced: 0, book: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 },
-      b: { brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, forced: 0, book: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 },
+      w: { brilliant: 0, great: 0, tricky: 0, best: 0, excellent: 0, good: 0, forced: 0, book: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 },
+      b: { brilliant: 0, great: 0, tricky: 0, best: 0, excellent: 0, good: 0, forced: 0, book: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 },
     };
     const accList = { w: [], b: [] };
 
@@ -493,6 +494,8 @@ export async function reviewGameBrowser(pgn, rawDepth, onEvent) {
         comment: result.comment,
         bestMove: result.bestMove,
         bestSan: result.bestSan,
+        clockSec: clocks[i]?.clockSec ?? null,
+        timeSpentSec: clocks[i]?.timeSpentSec ?? null,
         pvSan: result.pvSan,
       });
     }

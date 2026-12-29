@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { Chess } from 'chess.js';
 import { StockfishEngine, findStockfishPath } from './stockfish.js';
-import { classifyMove, formatEval, pvToSan } from './classifier.js';
+import { classifyMove, formatEval, parsePgnClocks, pvToSan } from './classifier.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -284,6 +284,7 @@ app.post('/api/review', async (req, res) => {
   const headers = chess.header();
   const verboseMoves = chess.history({ verbose: true });
   const sanMoves = verboseMoves.map((m) => m.san);
+  const clocks = parsePgnClocks(pgn);
 
   if (verboseMoves.length === 0) {
     sendEvent({ type: 'error', error: 'This PGN has no moves to analyze.' });
@@ -356,8 +357,8 @@ app.post('/api/review', async (req, res) => {
       // Build detailed move-by-move review
       const moves = [];
       const counts = {
-        w: { brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, forced: 0, book: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 },
-        b: { brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, forced: 0, book: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 },
+        w: { brilliant: 0, great: 0, tricky: 0, best: 0, excellent: 0, good: 0, forced: 0, book: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 },
+        b: { brilliant: 0, great: 0, tricky: 0, best: 0, excellent: 0, good: 0, forced: 0, book: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 },
       };
       const accList = { w: [], b: [] };
 
@@ -404,6 +405,8 @@ app.post('/api/review', async (req, res) => {
           bestMove: result.bestMove,
           bestSan: result.bestSan,
           pvSan: result.pvSan,
+          clockSec: clocks[i]?.clockSec ?? null,
+          timeSpentSec: clocks[i]?.timeSpentSec ?? null,
         });
       }
 

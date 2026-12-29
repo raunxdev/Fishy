@@ -107,3 +107,8 @@ export function findOpeningName(sanMoves) {
   }
   return null;
 }
+
+export function isExactOpeningMove(sanMoves) {
+  if (!Array.isArray(sanMoves) || sanMoves.length === 0) return false;
+  return OPENING_MAP.has(sanMoves.join(' '));
+}

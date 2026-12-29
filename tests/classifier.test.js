@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { classifyMove, cpToWinPct, formatEval } from '../server/classifier.js';
-import { findOpeningName } from '../src/openings.js';
+import { classifyMove, cpToWinPct, formatEval, parsePgnClocks, formatClockSeconds } from '../server/classifier.js';
+import { findOpeningName, isExactOpeningMove } from '../src/openings.js';
 
 test('formatEval formats centipawns and mates cleanly', () => {
   assert.equal(formatEval(0, null), '0.0');
@@ -161,4 +161,20 @@ test('classifyMove explains why a good move works and why a blunder fails', () =
   assert.equal(blunderRes.classification, 'blunder');
   assert.match(blunderRes.comment, /Rxd6|vulnerable/i);
   assert.match(blunderRes.comment, /moving your queen to e4/i);
+});
+
+test('isExactOpeningMove matches exact ECO lines only', () => {
+  assert.equal(isExactOpeningMove(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4']), true);
+  assert.equal(isExactOpeningMove(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'h6']), false);
+});
+
+test('parsePgnClocks extracts remaining and spent time accurately', () => {
+  const pgn = '[TimeControl "600+5"]\n\n1. e4 {[%clk 0:09:58]} 1... e5 {[%clk 0:09:55]} 2. Nf3 {[%clk 0:09:56]}';
+  const clocks = parsePgnClocks(pgn);
+  assert.equal(clocks.length, 3);
+  assert.equal(clocks[0].timeSpentSec, 2);
+  assert.equal(clocks[1].timeSpentSec, 5);
+  assert.equal(clocks[2].timeSpentSec, 7); // 598 + 5s inc - 596 = 7s
+  assert.equal(formatClockSeconds(4.2), '4.2s');
+  assert.equal(formatClockSeconds(75), '1:15');
 });

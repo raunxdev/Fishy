@@ -15,6 +15,7 @@ export const TRANSLATIONS = {
     // Classifications
     cls_brilliant: 'Brilliant',
     cls_great: 'Great',
+    cls_tricky: 'Interesting',
     cls_best: 'Best',
     cls_excellent: 'Excellent',
     cls_good: 'Good',
@@ -252,6 +253,7 @@ export const TRANSLATIONS = {
 
     cls_brilliant: 'शानदार',
     cls_great: 'बढ़िया',
+    cls_tricky: 'रोचक',
     cls_best: 'सर्वश्रेष्ठ',
     cls_excellent: 'उत्कृष्ट',
     cls_good: 'अच्छा',
@@ -485,6 +487,7 @@ export const TRANSLATIONS = {
 
     cls_brilliant: 'अद्भुतम्',
     cls_great: 'श्रेष्ठम्',
+    cls_tricky: 'रोचकम्',
     cls_best: 'उत्तमम्',
     cls_excellent: 'अतिउत्तमम्',
     cls_good: 'शोभनम्',
@@ -718,6 +721,7 @@ export const TRANSLATIONS = {
 
     cls_brilliant: 'ᱥᱟᱨᱦᱟᱣᱱᱟ',
     cls_great: 'ᱟᱹᱰᱤ ᱱᱟᱯᱟᱭ',
+    cls_tricky: 'ᱨᱟᱹᱥᱠᱟᱹ',
     cls_best: 'ᱥᱚᱨᱮᱥ',
     cls_excellent: 'ᱵᱷᱟᱹᱜᱤ',
     cls_good: 'ᱱᱟᱯᱟᱭ',
@@ -977,6 +981,7 @@ export function localizeCoachComment(move, lang) {
     const map = {
       brilliant: `${move.san} एक शानदार बलिदान चाल है जो स्थिति को निर्णायक बना देती है!`,
       great: `${move.san} बहुत बढ़िया चाल है — इस स्थिति में यही सबसे सटीक विकल्प था।`,
+      tricky: best ? `${move.san} एक रोचक और तेज़ चाल है जो मुश्किलें खड़ी करती है, हालांकि ${best} अधिक सटीक थी।` : `${move.san} एक रोचक और तेज़ चाल है जो विरोधी के लिए मुश्किलें खड़ी करती है।`,
       best: `${move.san} इस स्थिति की सर्वश्रेष्ठ चाल है।`,
       excellent: `${move.san} बहुत मजबूत चाल है, लगभग सर्वश्रेष्ठ के बराबर।`,
       good: `${move.san} एक ठोस और अच्छी चाल है।`,
@@ -994,6 +999,7 @@ export function localizeCoachComment(move, lang) {
     const map = {
       brilliant: `${move.san} अद्भुतः त्यागचालः अस्ति!`,
       great: `${move.san} श्रेष्ठः चालः — अत्र अयमेव उपयुक्तः।`,
+      tricky: best ? `${move.san} रोचकः तीक्ष्णः च चालः अस्ति, यद्यपि ${best} अधिकं सटीकम् आसीत्।` : `${move.san} रोचकः तीक्ष्णः च चालः अस्ति।`,
       best: `${move.san} अस्यां स्थितौ उत्तमः चालः अस्ति।`,
       excellent: `${move.san} अतिउत्तमः दृढः च चालः।`,
       good: `${move.san} शोभनः सुरक्षितः च चालः।`,
@@ -1011,6 +1017,7 @@ export function localizeCoachComment(move, lang) {
     const map = {
       brilliant: `${move.san} ᱫᱚ ᱟᱹᱰᱤ ᱥᱟᱨᱦᱟᱣᱱᱟ ᱪᱟᱞ ᱠᱟᱱᱟ!`,
       great: `${move.san} ᱫᱚ ᱟᱹᱰᱤ ᱱᱟᱯᱟᱭ ᱪᱟᱞ ᱠᱟᱱᱟ᱾`,
+      tricky: best ? `${move.san} ᱫᱚ ᱨᱟᱹᱥᱠᱟᱹ ᱟᱨ ᱠᱮᱴᱮᱡ ᱪᱟᱞ ᱠᱟᱱᱟ, ᱢᱮᱱᱠᱷᱟᱱ ${best} ᱟᱨᱦᱚᱸ ᱥᱟᱹᱦᱤ ᱛᱟᱦᱮᱸ ᱠᱟᱱᱟ᱾` : `${move.san} ᱫᱚ ᱨᱟᱹᱥᱠᱟᱹ ᱟᱨ ᱠᱮᱴᱮᱡ ᱪᱟᱞ ᱠᱟᱱᱟ᱾`,
       best: `${move.san} ᱫᱚ ᱱᱚᱣᱟ ᱴᱷᱟᱶ ᱨᱮᱱᱟᱜ ᱥᱚᱨᱮᱥ ᱪᱟᱞ ᱠᱟᱱᱟ᱾`,
       excellent: `${move.san} ᱫᱚ ᱟᱹᱰᱤ ᱵᱷᱟᱹᱜᱤ ᱪᱟᱞ ᱠᱟᱱᱟ᱾`,
       good: `${move.san} ᱫᱚ ᱱᱟᱯᱟᱭ ᱟᱨ ᱴᱷᱤᱠ ᱪᱟᱞ ᱠᱟᱱᱟ᱾`,

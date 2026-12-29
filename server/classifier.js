@@ -1,28 +1,49 @@
 import { Chess } from 'chess.js';
+import { isExactOpeningMove } from '../src/openings.js';
 
-// Common opening prefixes (small built-in book for clean "Book" badges)
-const BOOK_PREFIXES = new Set([
-  'e4', 'd4', 'c4', 'Nf3', 'g3', 'b3', 'e3', 'd3', 'Nc3', 'f4',
-  'e4 e5', 'e4 c5', 'e4 e6', 'e4 c6', 'e4 d5', 'e4 g6', 'e4 d6', 'e4 Nf6',
-  'd4 d5', 'd4 Nf6', 'd4 e6', 'd4 f5', 'd4 c5', 'd4 g6',
-  'c4 e5', 'c4 c5', 'c4 Nf6', 'c4 e6',
-  'Nf3 d5', 'Nf3 Nf6', 'Nf3 c5',
-  'e4 e5 Nf3', 'e4 e5 Nc3', 'e4 e5 Bc4', 'e4 e5 f4',
-  'e4 e5 Nf3 Nc6', 'e4 e5 Nf3 Nf6', 'e4 e5 Nf3 d6',
-  'e4 e5 Nf3 Nc6 Bb5', 'e4 e5 Nf3 Nc6 Bc4', 'e4 e5 Nf3 Nc6 d4', 'e4 e5 Nf3 Nc6 Nc3',
-  'e4 e5 Nf3 Nc6 Bc4 Bc5', 'e4 e5 Nf3 Nc6 Bc4 Nf6',
-  'e4 e5 Nf3 Nc6 Bb5 a6', 'e4 e5 Nf3 Nc6 Bb5 Nf6',
-  'e4 c5 Nf3', 'e4 c5 Nc3', 'e4 c5 c3',
-  'e4 c5 Nf3 d6', 'e4 c5 Nf3 Nc6', 'e4 c5 Nf3 e6',
-  'e4 c5 Nf3 d6 d4', 'e4 c5 Nf3 d6 d4 cxd4', 'e4 c5 Nf3 d6 d4 cxd4 Nxd4',
-  'e4 c6 d4', 'e4 c6 d4 d5', 'e4 c6 Nc3 d5', 'e4 c6 Bc4',
-  'e4 e6 d4', 'e4 e6 d4 d5',
-  'e4 d5 exd5', 'e4 d5 exd5 Qxd5', 'e4 d5 exd5 Nf6',
-  'd4 d5 c4', 'd4 d5 Nf3', 'd4 d5 Bf4',
-  'd4 d5 c4 e6', 'd4 d5 c4 c6', 'd4 d5 c4 dxc4',
-  'd4 Nf6 c4', 'd4 Nf6 Nf3', 'd4 Nf6 Bf4',
-  'd4 Nf6 c4 g6', 'd4 Nf6 c4 e6', 'd4 Nf6 c4 c5',
-]);
+export function parsePgnClocks(pgn) {
+  if (!pgn || typeof pgn !== 'string') return [];
+  const tcMatch = pgn.match(/\[TimeControl\s+"(\d+)(?:\+(\d+))?"\]/);
+  const baseSec = tcMatch ? Number(tcMatch[1]) : null;
+  const incSec = tcMatch && tcMatch[2] ? Number(tcMatch[2]) : 0;
+
+  const clkRegex = /\[%clk\s+(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)\]/g;
+  const clocks = [];
+  let match;
+  let prevByColor = { w: baseSec, b: baseSec };
+  let ply = 0;
+
+  while ((match = clkRegex.exec(pgn)) !== null) {
+    const hrs = match[1] ? Number(match[1]) : 0;
+    const mins = Number(match[2]);
+    const secs = Number(match[3]);
+    const remaining = hrs * 3600 + mins * 60 + secs;
+    const color = ply % 2 === 0 ? 'w' : 'b';
+    const prev = prevByColor[color];
+    let spent = null;
+    if (prev !== null && prev !== undefined) {
+      spent = Math.max(0, Number((prev + (ply >= 2 ? incSec : 0) - remaining).toFixed(1)));
+    }
+    prevByColor[color] = remaining;
+    clocks.push({
+      ply: ply + 1,
+      clockSec: Number(remaining.toFixed(1)),
+      timeSpentSec: spent,
+    });
+    ply++;
+  }
+  return clocks;
+}
+
+export function formatClockSeconds(sec) {
+  if (sec === null || sec === undefined || Number.isNaN(sec)) return null;
+  const total = Math.max(0, sec);
+  if (total < 10) return `${total.toFixed(1)}s`;
+  if (total < 60) return `${Math.round(total)}s`;
+  const m = Math.floor(total / 60);
+  const s = Math.round(total % 60);
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
 
 export function cpToWinPct(cp) {
   if (cp === null || cp === undefined) return 50;
@@ -146,29 +167,77 @@ function describeMovePlain(chessBefore, uciMove) {
 
 const CENTER_SQUARES = new Set(['d4', 'd5', 'e4', 'e5']);
 
-function getCheapestAttackerValue(chess, sq, attackerColor) {
-  const atkSquares = chess.attackers(sq, attackerColor);
-  if (!atkSquares.length) return null;
-  let minVal = Infinity;
-  for (const aSq of atkSquares) {
-    const p = chess.get(aSq);
-    if (p) {
-      const v = p.type === 'k' ? 100 : PIECE_VALUE[p.type] || 1;
-      if (v < minVal) minVal = v;
+function estimateSquareSEE(chess, targetSq, attackerColor) {
+  const target = chess.get(targetSq);
+  if (!target || target.type === 'k') return 0;
+
+  const findLeastAttacker = (ch, color) => {
+    const atkSquares = ch.attackers(targetSq, color);
+    if (!atkSquares.length) return null;
+    let best = null;
+    let bestVal = Infinity;
+    for (const sq of atkSquares) {
+      const p = ch.get(sq);
+      if (!p) continue;
+      const val = p.type === 'k' ? 100 : PIECE_VALUE[p.type] || 1;
+      if (val < bestVal) {
+        bestVal = val;
+        best = { from: sq, type: p.type, value: val };
+      }
     }
+    return best;
+  };
+
+  // Clone position and force side-to-move to attackerColor for swap simulation
+  const parts = chess.fen().split(' ');
+  parts[1] = attackerColor;
+  parts[3] = '-';
+  let sim;
+  try {
+    sim = new Chess(parts.join(' '));
+  } catch {
+    return 0;
   }
-  return minVal === Infinity ? null : minVal;
+
+  const gains = [];
+  let side = attackerColor;
+  let occupantVal = PIECE_VALUE[target.type] || 1;
+  let depth = 0;
+
+  while (depth < 8) {
+    const atk = findLeastAttacker(sim, side);
+    if (!atk) break;
+
+    gains.push(depth === 0 ? occupantVal : occupantVal - gains[depth - 1]);
+    // Don't simulate capturing with the king if the opponent still has attackers
+    const opp = side === 'w' ? 'b' : 'w';
+    if (atk.type === 'k' && sim.attackers(targetSq, opp).length > 0) {
+      gains.pop();
+      break;
+    }
+
+    // Remove the attacking piece and place it on targetSq
+    sim.remove(atk.from);
+    sim.remove(targetSq);
+    sim.put({ type: atk.type, color: side }, targetSq);
+
+    occupantVal = atk.value;
+    side = opp;
+    depth++;
+  }
+
+  if (!gains.length) return 0;
+  for (let i = gains.length - 2; i >= 0; i--) {
+    gains[i] = Math.max(0, gains[i] - Math.max(0, gains[i + 1]));
+  }
+  return gains[0];
 }
 
 function isPieceHanging(chess, sq, pieceColor) {
   const piece = chess.get(sq);
   if (!piece || piece.color !== pieceColor || piece.type === 'k') return false;
   const oppColor = pieceColor === 'w' ? 'b' : 'w';
-  const cheapestAtk = getCheapestAttackerValue(chess, sq, oppColor);
-  if (cheapestAtk === null) return false;
-  const defenders = chess.attackers(sq, pieceColor);
-  if (!defenders.length) return true;
-  return cheapestAtk < (PIECE_VALUE[piece.type] || 1);
+  return estimateSquareSEE(chess, sq, oppColor) > 0;
 }
 
 function getFileHasOwnPawn(chess, fileChar, color) {
@@ -450,9 +519,8 @@ export function classifyMove({
         )
       : 0;
 
-  // Check for Book move
-  const prefix = moveHistorySan.slice(0, moveIndex + 1).join(' ');
-  if (moveIndex < 10 && BOOK_PREFIXES.has(prefix) && winLoss < 8) {
+  // Check for Book move using the full ECO opening database in src/openings.js
+  if (moveIndex < 16 && isExactOpeningMove(moveHistorySan.slice(0, moveIndex + 1)) && winLoss < 8) {
     const why = playedReason ? ` ${playedReason[0].toUpperCase() + playedReason.slice(1)}.` : '';
     return {
       classification: 'book',
@@ -562,6 +630,43 @@ export function classifyMove({
       winLoss,
       accuracy: accuracyFromLoss(winLoss),
       comment: `Best move! ${playedPlain[0].toUpperCase() + playedPlain.slice(1)} is the strongest choice here${why}.`,
+      bestMove: before.bestMove,
+      bestSan,
+      pvSan,
+    };
+  }
+
+  // Tricky / Interesting (!?): sharp playable move posing tactical problems
+  const afterTargets = (() => {
+    try {
+      const mInfo = new Chess(chessBefore.fen()).move({
+        from: uci.slice(0, 2),
+        to: uci.slice(2, 4),
+        promotion: uci[4] || undefined,
+      });
+      return mInfo ? getForkOrAttackTargets(chessAfter, mInfo, color) : [];
+    } catch {
+      return [];
+    }
+  })();
+  const posesSharpThreat =
+    afterTargets.some((t) => t.type !== 'k' && (t.undefended || t.value >= 5)) ||
+    afterTargets.filter((t) => t.type !== 'k').length >= 2 ||
+    (matDelta <= -1 && movingEvalAfter >= -120);
+
+  if (
+    moveIndex >= 8 &&
+    winLoss > 1.5 &&
+    winLoss <= 9 &&
+    posesSharpThreat &&
+    (chessAfter.isCheck() || matDelta <= -1 || afterTargets.filter((t) => t.type !== 'k').length >= 2)
+  ) {
+    const why = playedReason ? ` because ${playedReason}` : '';
+    return {
+      classification: 'tricky',
+      winLoss,
+      accuracy: accuracyFromLoss(winLoss),
+      comment: `Interesting try! ${playedPlain[0].toUpperCase() + playedPlain.slice(1)} creates sharp tactical problems${why}, even though ${bestPlain} was objectively cleaner.`,
       bestMove: before.bestMove,
       bestSan,
       pvSan,

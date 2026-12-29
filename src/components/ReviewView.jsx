@@ -40,6 +40,7 @@ import { CLASSIFICATIONS, CLASSIFICATION_ORDER } from '../constants.js';
 import { getBoardTheme, getPieceExt } from '../themes.js';
 import { getMoveSoundType, playMoveSound, preloadSounds } from '../sounds.js';
 import { findOpeningName } from '../openings.js';
+import { formatClockSeconds } from '../../server/classifier.js';
 import { analyzeMoveBrowser, analyzeLinesBrowser } from '../engine/browserApi.js';
 import { t, tClass, formatCoachMoveTitle, localizeCoachComment, getSummaryCoachLineLocalized } from '../i18n.js';
 
@@ -1897,16 +1898,37 @@ export default function ReviewView({
                             {formatCoachMoveTitle(activeMove.san, activeMove.classification, lang)}
                           </span>
                         </div>
-                        <span
-                          className={`text-[11px] font-heading font-extrabold px-1.5 py-0.5 rounded-[4px] tabular-nums shrink-0 ${
-                            (activeMove.evalAfterCp ?? 0) < 0 ||
-                            (activeMove.mateAfter !== null && activeMove.mateAfter < 0)
-                              ? 'bg-[#2b2926] text-white'
-                              : 'bg-[#e8e6de] text-[#262421]'
-                          }`}
-                        >
-                          {activeMove.evalLabel}
-                        </span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {activeMove.timeSpentSec !== null && activeMove.timeSpentSec !== undefined && (
+                            <span
+                              className={`inline-flex items-center gap-0.5 text-[10.5px] font-bold px-1.5 py-0.5 rounded-[4px] tabular-nums ${
+                                ['mistake', 'blunder', 'miss'].includes(activeMove.classification) &&
+                                ((activeMove.clockSec !== null && activeMove.clockSec <= 15) ||
+                                  activeMove.timeSpentSec <= 1.5)
+                                  ? 'bg-[#f7c631]/25 text-[#7a5200]'
+                                  : 'bg-[#f0eee8] text-[#5c5954]'
+                              }`}
+                              title={
+                                activeMove.clockSec !== null && activeMove.clockSec !== undefined
+                                  ? `Clock left: ${formatClockSeconds(activeMove.clockSec)}`
+                                  : 'Time spent'
+                              }
+                            >
+                              <Clock className="w-2.5 h-2.5" />
+                              {formatClockSeconds(activeMove.timeSpentSec)}
+                            </span>
+                          )}
+                          <span
+                            className={`text-[11px] font-heading font-extrabold px-1.5 py-0.5 rounded-[4px] tabular-nums shrink-0 ${
+                              (activeMove.evalAfterCp ?? 0) < 0 ||
+                              (activeMove.mateAfter !== null && activeMove.mateAfter < 0)
+                                ? 'bg-[#2b2926] text-white'
+                                : 'bg-[#e8e6de] text-[#262421]'
+                            }`}
+                          >
+                            {activeMove.evalLabel}
+                          </span>
+                        </div>
                       </div>
                       <p className="text-[12.5px] text-[#3a3733] leading-[1.32]">
                         {localizeCoachComment(activeMove, lang)}

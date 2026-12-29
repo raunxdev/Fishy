@@ -17,6 +17,15 @@ export const CLASSIFICATIONS = {
     border: 'rgba(91, 139, 180, 0.45)',
     text: '#7eb2e0',
   },
+  tricky: {
+    key: 'tricky',
+    label: 'Interesting',
+    symbol: '!?',
+    color: '#7b61ff',
+    bg: 'rgba(123, 97, 255, 0.16)',
+    border: 'rgba(123, 97, 255, 0.45)',
+    text: '#a795ff',
+  },
   best: {
     key: 'best',
     label: 'Best',
@@ -103,6 +112,7 @@ export const CLASSIFICATIONS = {
 export const CLASSIFICATION_ORDER = [
   'brilliant',
   'great',
+  'tricky',
   'best',
   'excellent',
   'good',
