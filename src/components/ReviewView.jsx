@@ -1505,7 +1505,7 @@ export default function ReviewView({
                         <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#5c5954]">
                           <span>{t(lang, 'lbl_current_eval')}</span>
                           <span
-                            className={`px-1.5 py-0.5 rounded-[4px] font-heading font-extrabold tabular-nums text-[10.5px] leading-none ${
+                            className={`px-1.5 py-0.5 rounded-[4px] font-heading font-extrabold tabular-nums text-[11px] leading-none ${
                               isNegEval ? 'bg-[#2b2926] text-white' : 'bg-[#e8e6de] text-[#262421]'
                             }`}
                           >
@@ -1531,7 +1531,7 @@ export default function ReviewView({
                   <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
                     <span className="inline-flex items-center gap-2 text-[#d6d3cb]">
                       {engineMode === 'wasm' ? 'Stockfish 19 (WASM)' : 'Local Stockfish 19'}
-                      <span className="px-1.5 py-[1px] rounded-[4px] bg-white/10 text-[10px] font-extrabold text-[#e6e4de] tabular-nums">
+                      <span className="px-1.5 py-[1px] rounded-[4px] bg-white/10 text-[11px] font-extrabold text-[#e6e4de] tabular-nums">
                         {t(lang, 'lbl_depth')} {depth}
                       </span>
                     </span>
@@ -1871,7 +1871,7 @@ export default function ReviewView({
                               : t(lang, 'lbl_find_better')}
                         </span>
                         <span
-                          className={`text-[10.5px] font-extrabold px-1.5 py-0.5 rounded-[4px] ${
+                          className={`text-[11px] font-extrabold px-1.5 py-0.5 rounded-[4px] ${
                             retryState.status === 'correct'
                               ? 'bg-[#81b64c]/20 text-[#4f7a2c]'
                               : retryState.status === 'wrong'
@@ -1997,7 +1997,7 @@ export default function ReviewView({
                         </>
                       )}
                       {exploreHistory.length > 0 && (
-                        <div className="text-[10.5px] font-semibold text-[#6b675e] truncate pt-0.5">
+                        <div className="text-[11px] font-semibold text-[#5a564f] truncate pt-0.5">
                           {t(lang, 'lbl_line')}: {exploreHistory.map((h) => h.lastMove?.san).filter(Boolean).join(' · ')}
                         </div>
                       )}
@@ -2014,7 +2014,7 @@ export default function ReviewView({
                         <div className="flex items-center gap-1 shrink-0">
                           {activeMove.timeSpentSec !== null && activeMove.timeSpentSec !== undefined && (
                             <span
-                              className={`inline-flex items-center gap-0.5 text-[10.5px] font-bold px-1.5 py-0.5 rounded-[4px] tabular-nums ${
+                              className={`inline-flex items-center gap-0.5 text-[11px] font-bold px-1.5 py-0.5 rounded-[4px] tabular-nums ${
                                 ['mistake', 'blunder', 'miss'].includes(activeMove.classification) &&
                                 ((activeMove.clockSec !== null && activeMove.clockSec <= 15) ||
                                   activeMove.timeSpentSec <= 1.5)
@@ -2182,7 +2182,7 @@ export default function ReviewView({
                         title="Click to play the first move of this line"
                       >
                         <span
-                          className={`min-w-[44px] text-center text-[10.5px] font-heading font-extrabold px-1.5 py-0.5 rounded-[3px] tabular-nums shrink-0 ${
+                          className={`min-w-[44px] text-center text-[11px] font-heading font-extrabold px-1.5 py-0.5 rounded-[3px] tabular-nums shrink-0 ${
                             (line.cp ?? 0) < 0 || (line.mate !== null && line.mate < 0)
                               ? 'bg-[#2b2926] text-white'
                               : 'bg-white text-[#262421]'

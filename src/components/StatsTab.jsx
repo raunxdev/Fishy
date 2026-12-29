@@ -275,7 +275,7 @@ export default function StatsTab({ games = [], player, reviewSummaries = {}, lan
                   {computed.highestRating ?? '—'}
                 </div>
                 {computed.highestDate && (
-                  <div className="text-[10px] text-[#78756e]">{computed.highestDate}</div>
+                  <div className="text-[11px] text-[#9e9b93]">{computed.highestDate}</div>
                 )}
               </div>
             </div>
@@ -286,7 +286,7 @@ export default function StatsTab({ games = [], player, reviewSummaries = {}, lan
                   {computed.bestWin ? computed.bestWin.rating : '—'}
                 </div>
                 {computed.bestWin && (
-                  <div className="text-[10px] text-[#78756e]">vs {computed.bestWin.username}</div>
+                  <div className="text-[11px] text-[#9e9b93]">vs {computed.bestWin.username}</div>
                 )}
               </div>
             </div>
@@ -310,25 +310,25 @@ export default function StatsTab({ games = [], player, reviewSummaries = {}, lan
           </div>
           <div className="grid grid-cols-2 gap-2.5 text-xs">
             <div className="rounded-[5px] bg-black/20 p-2.5 text-center">
-              <div className="text-[#9e9b93] text-[10px] uppercase font-semibold">{t(lang, 'stats_all')}</div>
+              <div className="text-[#b8b5ad] text-[11px] uppercase font-semibold">{t(lang, 'stats_all')}</div>
               <div className="font-heading text-lg font-extrabold text-white tabular-nums mt-0.5">
                 {computed.avgOpponents.all ?? '—'}
               </div>
             </div>
             <div className="rounded-[5px] bg-black/20 p-2.5 text-center">
-              <div className="text-accent-light text-[10px] uppercase font-semibold">{t(lang, 'stats_on_win')}</div>
+              <div className="text-accent-light text-[11px] uppercase font-semibold">{t(lang, 'stats_on_win')}</div>
               <div className="font-heading text-lg font-extrabold text-accent-light tabular-nums mt-0.5">
                 {computed.avgOpponents.win ?? '—'}
               </div>
             </div>
             <div className="rounded-[5px] bg-black/20 p-2.5 text-center">
-              <div className="text-[#b8b5ad] text-[10px] uppercase font-semibold">{t(lang, 'stats_on_draw')}</div>
+              <div className="text-[#b8b5ad] text-[11px] uppercase font-semibold">{t(lang, 'stats_on_draw')}</div>
               <div className="font-heading text-lg font-extrabold text-[#e6e4de] tabular-nums mt-0.5">
                 {computed.avgOpponents.draw ?? '—'}
               </div>
             </div>
             <div className="rounded-[5px] bg-black/20 p-2.5 text-center">
-              <div className="text-[#f06e6b] text-[10px] uppercase font-semibold">{t(lang, 'stats_on_loss')}</div>
+              <div className="text-[#f06e6b] text-[11px] uppercase font-semibold">{t(lang, 'stats_on_loss')}</div>
               <div className="font-heading text-lg font-extrabold text-[#f06e6b] tabular-nums mt-0.5">
                 {computed.avgOpponents.loss ?? '—'}
               </div>
@@ -360,7 +360,7 @@ export default function StatsTab({ games = [], player, reviewSummaries = {}, lan
               )}
             </div>
             <div className="pt-2.5 border-t border-white/8 space-y-1.5">
-              <div className="text-[10px] uppercase font-bold text-[#8c8982]">
+              <div className="text-[11px] uppercase font-bold text-[#9e9b93]">
                 {t(lang, 'stats_reviewed_avg')} ({computed.advanced.count})
               </div>
               {computed.advanced.count === 0 ? (

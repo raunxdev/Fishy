@@ -289,7 +289,15 @@ export default function GamesView({
     return (
       <div
         key={game.id}
+        role="button"
+        tabIndex={0}
         onClick={() => onReviewGame(game)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onReviewGame(game);
+          }
+        }}
         className={`grid ${
           showMiniBoard
             ? 'grid-cols-[54px_1fr_68px_90px] md:grid-cols-[62px_66px_minmax(0,1.25fr)_74px_92px_minmax(0,1.2fr)_102px_34px]'

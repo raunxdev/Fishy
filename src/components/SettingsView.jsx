@@ -278,7 +278,7 @@ export default function SettingsView({
                     </div>
                     <div className="min-w-0">
                       <div className="text-xs font-bold truncate">{tPiece(language, set.id, set.label)}</div>
-                      <div className="text-[10px] text-[#8c8982] truncate">{set.desc}</div>
+                      <div className="text-[11px] text-[#9e9b93] truncate">{set.desc}</div>
                     </div>
                   </button>
                 );
@@ -317,7 +317,7 @@ export default function SettingsView({
                     }`}
                   >
                     <div className="text-[13px] font-bold truncate">{l.native}</div>
-                    <div className="text-[10px] text-[#9e9b93] truncate">{l.label}</div>
+                    <div className="text-[11px] text-[#b8b5ad] truncate">{l.label}</div>
                   </button>
                 );
               })}
@@ -359,10 +359,10 @@ export default function SettingsView({
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-bold truncate">{item.label}</div>
-                      <div className="text-[10px] text-[#9e9b93] truncate">{item.desc}</div>
+                      <div className="text-[11px] text-[#b8b5ad] truncate">{item.desc}</div>
                     </div>
                     <span
-                      className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-[4px] shrink-0 ${
+                      className={`text-[11px] font-extrabold px-1.5 py-0.5 rounded-[4px] shrink-0 ${
                         enabled ? 'bg-white/20 text-white' : 'bg-black/30 text-[#8c8982]'
                       }`}
                     >
@@ -376,7 +376,7 @@ export default function SettingsView({
             <div className="pt-2 border-t border-white/8 flex items-center justify-between gap-3 flex-wrap">
               <div className="text-xs">
                 <div className="font-bold text-white">{t(language, 'settings_engine_lines')}</div>
-                <div className="text-[10.5px] text-[#9e9b93]">{t(language, 'settings_engine_lines_desc')}</div>
+                <div className="text-[11px] text-[#b8b5ad]">{t(language, 'settings_engine_lines_desc')}</div>
               </div>
               <div className="flex items-center gap-1.5">
                 {[1, 2, 3, 5].map((n) => {
@@ -516,7 +516,7 @@ export default function SettingsView({
                         {opt.d}
                       </span>
                     </div>
-                    <p className="text-[10.5px] text-[#9e9b93] mt-1">{opt.desc}</p>
+                    <p className="text-[11px] text-[#b8b5ad] mt-1">{opt.desc}</p>
                   </button>
                 );
               })}

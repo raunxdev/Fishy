@@ -72,7 +72,7 @@ export default function CapturedPieces({ fen, color, pieceSet = 'fishy' }) {
         })}
       </div>
       {data.lead > 0 && (
-        <span className="ml-1 text-[10.5px] sm:text-[11px] font-bold text-[#f0efe9] tabular-nums leading-none">
+        <span className="ml-1 text-[11px] font-bold text-[#f0efe9] tabular-nums leading-none">
           +{data.lead}
         </span>
       )}

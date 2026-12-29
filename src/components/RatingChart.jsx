@@ -104,7 +104,7 @@ export default function RatingChart({
         {/* Dedicated Y-Axis Gutter (never overlaps the curve!) */}
         {showGrid && (
           <div
-            className="w-8 shrink-0 flex flex-col justify-between text-right text-[10px] font-semibold text-[#8c8982] tabular-nums py-[6px]"
+            className="w-8 shrink-0 flex flex-col justify-between text-right text-[11px] font-semibold text-[#9e9b93] tabular-nums py-[6px]"
             style={{ height }}
           >
             <span>{maxR}</span>
@@ -196,7 +196,7 @@ export default function RatingChart({
                     <span className="text-[#9e9b93] ml-1.5">vs {hovered.opponent}</span>
                   )}
                   {hovered.dateLabel && (
-                    <div className="text-[10px] text-[#8c8982]">{hovered.dateLabel}</div>
+                    <div className="text-[11px] text-[#9e9b93]">{hovered.dateLabel}</div>
                   )}
                 </div>
               </div>
@@ -207,7 +207,7 @@ export default function RatingChart({
 
       {/* X-Axis Date Ticks */}
       {showGrid && (firstDate || lastDate) && (
-        <div className="flex items-center justify-between text-[10px] text-[#8c8982] tabular-nums pl-10 pt-1.5">
+        <div className="flex items-center justify-between text-[11px] text-[#9e9b93] tabular-nums pl-10 pt-1.5">
           <span>{firstDate || ''}</span>
           {midDate && <span>{midDate}</span>}
           <span>{lastDate || ''}</span>
