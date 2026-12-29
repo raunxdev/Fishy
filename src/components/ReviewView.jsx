@@ -99,6 +99,15 @@ function buildPieceRenderers(pieceSet) {
           src={`/pieces/${pieceSet}/${code}.${ext}`}
           alt={code}
           draggable={false}
+          onError={(e) => {
+            const img = e.currentTarget;
+            if (!img.dataset.retried) {
+              img.dataset.retried = '1';
+              setTimeout(() => {
+                img.src = `/pieces/${pieceSet}/${code}.${ext}?r=1`;
+              }, 400);
+            }
+          }}
           style={{
             width: '100%',
             height: '100%',

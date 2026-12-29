@@ -1,5 +1,28 @@
 {
   "rewrites": [
-    { "source": "/((?!assets/|pieces/|badges-fishy/|backgrounds/|sounds/|stockfish/|logo|coach).*)", "destination": "/index.html" }
+    {
+      "source": "/((?!assets/|pieces/|badges-fishy/|backgrounds/|sounds/|stockfish/|logo|coach).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/stockfish/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/(pieces|badges-fishy|backgrounds|sounds)/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=86400" }
+      ]
+    }
   ]
 }

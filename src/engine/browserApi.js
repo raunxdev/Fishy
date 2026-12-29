@@ -34,7 +34,7 @@ class BrowserStockfishWorker {
     this.fenLinesCache = new Map();
   }
 
-  async start() {
+  async start(attempt = 1) {
     if (this.worker && this.ready) return;
     if (this.worker) {
       this.worker.terminate();
@@ -44,6 +44,15 @@ class BrowserStockfishWorker {
     const base = import.meta.env.BASE_URL || '/';
     const workerUrl = `${base}stockfish/stockfish-19-lite-single.js`;
     this.worker = new Worker(workerUrl);
+
+    let workerInitReject = null;
+    this.worker.onerror = (err) => {
+      const msg = err?.message || 'Failed to load Stockfish WASM worker';
+      if (workerInitReject) {
+        workerInitReject(new Error(msg));
+        workerInitReject = null;
+      }
+    };
 
     this.worker.onmessage = (e) => {
       const text = typeof e.data === 'string' ? e.data : String(e.data || '');
@@ -56,17 +65,42 @@ class BrowserStockfishWorker {
       }
     };
 
-    await this.sendAndWait('uci', (line) => {
-      if (line.startsWith('id name ')) {
-        this.engineName = `${line.slice(8).trim()} (WASM)`;
-      }
-      return line === 'uciok';
-    });
+    try {
+      await Promise.race([
+        this.sendAndWait(
+          'uci',
+          (line) => {
+            if (line.startsWith('id name ')) {
+              this.engineName = `${line.slice(8).trim()} (WASM)`;
+            }
+            return line === 'uciok';
+          },
+          60000
+        ),
+        new Promise((_, reject) => {
+          workerInitReject = reject;
+        }),
+      ]);
+      workerInitReject = null;
 
-    this.send('setoption name MultiPV value 2');
-    await this.sendAndWait('isready', (line) => line === 'readyok');
-    this.ready = true;
-    this.multiPV = 2;
+      this.send('setoption name MultiPV value 2');
+      await this.sendAndWait('isready', (line) => line === 'readyok', 30000);
+      this.ready = true;
+      this.multiPV = 2;
+    } catch (err) {
+      workerInitReject = null;
+      if (this.worker) {
+        this.worker.terminate();
+        this.worker = null;
+      }
+      this.ready = false;
+      if (attempt < 2) {
+        return this.start(attempt + 1);
+      }
+      throw new Error(
+        `Could not initialize Stockfish WASM (${err?.message || 'timeout'}). Please check your internet connection or disable VPN temporarily, then retry.`
+      );
+    }
   }
 
   send(cmd) {
