@@ -39,9 +39,9 @@
   function parseGameFromUrl(urlStr = window.location.href) {
     try {
       const u = new URL(urlStr);
-      const m = u.pathname.match(/\/(?:analysis\/)?game\/(live|daily)\/(\d+)/i);
+      const m = u.pathname.match(/\/(?:analysis\/)?game\/(?:(live|daily)\/)?(\d+)/i);
       if (!m) return null;
-      return { type: m[1].toLowerCase(), id: m[2] };
+      return { type: (m[1] || 'live').toLowerCase(), id: m[2], hasExplicitType: Boolean(m[1]) };
     } catch {
       return null;
     }
@@ -116,12 +116,25 @@
       return { ok: false, error: 'Open a Chess.com game page first.' };
     }
 
-    const res = await fetch(`https://www.chess.com/callback/${info.type}/game/${info.id}`, {
-      credentials: 'include',
-      cache: 'no-store',
-    });
-    if (!res.ok) {
-      return { ok: false, error: `Could not read game #${info.id} (HTTP ${res.status}).` };
+    const typesToTry = info.hasExplicitType
+      ? [info.type]
+      : ['live', 'daily'];
+
+    let res = null;
+    let lastStatus = 0;
+    for (const gameType of typesToTry) {
+      const attempt = await fetch(`https://www.chess.com/callback/${gameType}/game/${info.id}`, {
+        credentials: 'include',
+        cache: 'no-store',
+      });
+      if (attempt.ok) {
+        res = attempt;
+        break;
+      }
+      lastStatus = attempt.status;
+    }
+    if (!res) {
+      return { ok: false, error: `Could not read game #${info.id} (HTTP ${lastStatus}).` };
     }
     const data = await res.json();
     const result = formatPgnFromCallback(data, window.location.href);
