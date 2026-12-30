@@ -99,6 +99,21 @@
 
 ---
 
+## Browser Extension (Chrome / Edge / Brave)
+
+Review any Chess.com game **seconds after finishing** — even when Chess.com's public API is lagging behind.
+
+- **Zero passwords, zero cookies, zero tracking.**
+- Works on post-game pages (`/game/<id>`), live/daily games, and analysis pages.
+- Sends the game privately via URL hash (`#pgn=` / `#tcn=`).
+
+**Install (30 seconds):**
+1. Download **[fishy-extension-v1.0.0.zip](https://github.com/raunxdev/Fishy/releases/download/ext-v1.0.0/fishy-extension-v1.0.0.zip)** and unzip it.
+2. Open `chrome://extensions` (or `edge://extensions` / `brave://extensions`).
+3. Turn on **Developer mode** (top right) → click **Load unpacked** → select the unzipped folder.
+
+---
+
 ## Tech Stack
 
 - **Frontend:** React 19, Vite 6, Tailwind CSS v4, `react-chessboard`, `chess.js`, `lucide-react`
