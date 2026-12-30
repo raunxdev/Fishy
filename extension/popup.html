@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fishy Extension</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="card">
+      <div class="brand">
+        <img src="icons/icon48.png" alt="Fishy" class="logo" />
+        <div>
+          <div class="title">Fishy</div>
+          <div class="subtitle">Instant Game Review</div>
+        </div>
+      </div>
+
+      <p id="status" class="status">Ready on this Chess.com game.</p>
+
+      <button id="reviewBtn" class="btn-primary" type="button">
+        Review in Fishy
+      </button>
+
+      <div class="target-row">
+        <span class="label">Open in</span>
+        <div class="segmented">
+          <button id="targetLive" type="button" class="seg active">Live</button>
+          <button id="targetLocal" type="button" class="seg">Local</button>
+        </div>
+      </div>
+
+      <p class="hint">
+        Zero passwords or cookies. PGN is sent privately via URL hash.
+      </p>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>

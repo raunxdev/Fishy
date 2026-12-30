@@ -318,6 +318,85 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Auto-import instant game passed from the Fishy Browser Extension via #pgn= or #tcn= URL hash
+  const pendingExtImportRef = useRef(null);
+  useEffect(() => {
+    const hash = window.location.hash || '';
+    if (!hash.startsWith('#pgn=') && !hash.startsWith('#tcn=')) return;
+    const decodeB64Url = (b64) => {
+      const norm = b64.replace(/-/g, '+').replace(/_/g, '/');
+      const padded = norm + '='.repeat((4 - (norm.length % 4)) % 4);
+      const bin = atob(padded);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    };
+
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+
+    (async () => {
+      try {
+        if (hash.startsWith('#pgn=')) {
+          const pgn = decodeB64Url(hash.slice(5)).trim();
+          if (!pgn) return;
+          pendingExtImportRef.current = {
+            id: `ext-${Date.now()}`,
+            pgn,
+            playerColor: 'w',
+            opening: 'Chess.com Game',
+          };
+        } else {
+          const payload = JSON.parse(decodeB64Url(hash.slice(5)));
+          const { Chess } = await import('chess.js');
+          const ch = new Chess();
+          const h = payload.headers || {};
+          ch.setHeader('Event', 'Live Chess');
+          ch.setHeader('Site', 'Chess.com');
+          if (h.Date) ch.setHeader('Date', String(h.Date));
+          if (h.White) ch.setHeader('White', String(h.White));
+          if (h.Black) ch.setHeader('Black', String(h.Black));
+          if (h.WhiteElo) ch.setHeader('WhiteElo', String(h.WhiteElo));
+          if (h.BlackElo) ch.setHeader('BlackElo', String(h.BlackElo));
+          if (h.Result) ch.setHeader('Result', String(h.Result));
+          if (h.TimeControl) ch.setHeader('TimeControl', String(h.TimeControl));
+          if (h.Link) ch.setHeader('Link', String(h.Link));
+          for (const uci of payload.uciMoves || []) {
+            if (!uci || uci.length < 4) continue;
+            ch.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined });
+          }
+          const myUser = (localStorage.getItem('fishy_username') || '').trim().toLowerCase();
+          const isBlack = myUser && String(h.Black || '').toLowerCase() === myUser;
+          pendingExtImportRef.current = {
+            id: h.Link || `ext-${payload.endTime || Date.now()}`,
+            pgn: ch.pgn(),
+            endTime: payload.endTime || Math.floor(Date.now() / 1000),
+            timeControl: h.TimeControl || '',
+            playerColor: isBlack ? 'b' : 'w',
+            white: { username: h.White || 'White', rating: h.WhiteElo || null },
+            black: { username: h.Black || 'Black', rating: h.BlackElo || null },
+            opening: 'Chess.com Game',
+          };
+        }
+        if (latestStatusRef.current) {
+          const g = pendingExtImportRef.current;
+          pendingExtImportRef.current = null;
+          if (g) startReview(g);
+        }
+      } catch {
+        pendingExtImportRef.current = null;
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!status || !pendingExtImportRef.current) return;
+    const g = pendingExtImportRef.current;
+    pendingExtImportRef.current = null;
+    startReview(g);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]);
+
   const startReview = async (gameObj) => {
     const reqId = ++reviewReqIdRef.current;
     reviewAbortRef.current?.abort();
