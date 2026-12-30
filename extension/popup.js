@@ -16,7 +16,9 @@ function setStatus(text, kind = '') {
 function renderTarget() {
   const isLive = targetBase === LIVE_URL;
   targetLive.classList.toggle('active', isLive);
+  targetLive.setAttribute('aria-pressed', String(isLive));
   targetLocal.classList.toggle('active', !isLive);
+  targetLocal.setAttribute('aria-pressed', String(!isLive));
 }
 
 chrome.storage?.local?.get(['fishyTarget'], (res) => {

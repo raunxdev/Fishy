@@ -5,8 +5,7 @@
   "description": "Send any Chess.com game straight to Fishy for instant, free Stockfish 19 review — no API wait, no login required.",
   "permissions": ["activeTab", "scripting", "storage"],
   "host_permissions": [
-    "https://www.chess.com/*",
-    "https://fishychess.vercel.app/*"
+    "https://www.chess.com/*"
   ],
   "action": {
     "default_popup": "popup.html",

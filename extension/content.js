@@ -1,8 +1,20 @@
-// Subtle floating "Review in Fishy" pill on Chess.com game pages
+// Subtle floating "Review in Fishy" pill on Chess.com game pages (with dismiss button)
 (function () {
-  if (document.getElementById('fishy-review-fab')) return;
+  if (document.getElementById('fishy-review-fab-wrap')) return;
   const info = window.__fishyParseGameUrl?.();
   if (!info) return;
+
+  const wrap = document.createElement('div');
+  wrap.id = 'fishy-review-fab-wrap';
+  Object.assign(wrap.style, {
+    position: 'fixed',
+    right: '18px',
+    bottom: '18px',
+    zIndex: '2147483640',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '4px',
+  });
 
   const btn = document.createElement('button');
   btn.id = 'fishy-review-fab';
@@ -10,10 +22,6 @@
   btn.textContent = 'Review in Fishy';
   btn.title = 'Open this game instantly in Fishy (no API wait)';
   Object.assign(btn.style, {
-    position: 'fixed',
-    right: '18px',
-    bottom: '18px',
-    zIndex: '2147483640',
     display: 'inline-flex',
     alignItems: 'center',
     gap: '8px',
@@ -31,6 +39,29 @@
     boxShadow: '0 4px 16px rgba(0, 0, 0, 0.45)',
     transition: 'filter 120ms ease, transform 80ms ease',
   });
+
+  const dismiss = document.createElement('button');
+  dismiss.type = 'button';
+  dismiss.textContent = '×';
+  dismiss.title = 'Hide Fishy button for this tab';
+  dismiss.setAttribute('aria-label', 'Hide Review in Fishy button');
+  Object.assign(dismiss.style, {
+    width: '24px',
+    height: '24px',
+    borderRadius: '999px',
+    border: '1px solid rgba(255, 255, 255, 0.2)',
+    background: 'rgba(22, 26, 34, 0.88)',
+    color: '#d4d1c9',
+    fontSize: '14px',
+    fontWeight: '700',
+    lineHeight: '1',
+    cursor: 'pointer',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  });
+
+  dismiss.addEventListener('click', () => wrap.remove());
 
   btn.addEventListener('mouseenter', () => {
     btn.style.filter = 'brightness(1.06)';
@@ -80,5 +111,7 @@
     }
   });
 
-  document.body.appendChild(btn);
+  wrap.appendChild(btn);
+  wrap.appendChild(dismiss);
+  document.body.appendChild(wrap);
 })();

@@ -16,7 +16,7 @@
         </div>
       </div>
 
-      <p id="status" class="status">Ready on this Chess.com game.</p>
+      <p id="status" class="status" aria-live="polite">Ready on this Chess.com game.</p>
 
       <button id="reviewBtn" class="btn-primary" type="button">
         Review in Fishy
@@ -25,8 +25,8 @@
       <div class="target-row">
         <span class="label">Open in</span>
         <div class="segmented">
-          <button id="targetLive" type="button" class="seg active">Live</button>
-          <button id="targetLocal" type="button" class="seg">Local</button>
+          <button id="targetLive" type="button" class="seg active" aria-pressed="true">Live</button>
+          <button id="targetLocal" type="button" class="seg" aria-pressed="false">Local</button>
         </div>
       </div>
 

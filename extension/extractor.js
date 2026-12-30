@@ -1,5 +1,6 @@
 // Shared Chess.com game extractor (runs locally in your Chess.com tab — zero passwords/servers)
 (function () {
+  if (window.__fishyExtractGame) return;
   const TCN_CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?{~}(^)[_]@#$,./&-*++=';
   const FILES = 'abcdefgh';
   const PROMOS = 'qnrbkp';
